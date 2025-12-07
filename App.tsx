@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useRef } from 'react';
 import { HashRouter, Routes, Route, Link, useLocation, Navigate } from 'react-router-dom';
 import { 
@@ -406,6 +405,8 @@ const HeroSlider = () => {
 
 // Home Page
 const HomePage = ({ episodes, onPlay, isLoading }: { episodes: Episode[], onPlay: (ep: Episode) => void, isLoading: boolean }) => {
+  const [visibleCount, setVisibleCount] = useState(6);
+
   const handleShare = async (ep: Episode, e: React.MouseEvent) => {
     e.stopPropagation();
     const url = `${window.location.origin}/#ep-${ep.id}`;
@@ -429,12 +430,15 @@ const HomePage = ({ episodes, onPlay, isLoading }: { episodes: Episode[], onPlay
     }
   };
 
+  const visibleEpisodes = episodes.slice(0, visibleCount);
+  const hasMore = visibleCount < episodes.length;
+
   return (
     <div className="min-h-screen bg-brand-dark">
       <HeroSlider />
       
       {/* Intro */}
-      <section className="py-24 px-4 max-w-4xl mx-auto text-center relative overflow-hidden">
+      <section className="py-24 px-4 max-w-4xl mx-auto text-center relative overflow-hidden animate-fade-in-up">
         {/* Decorative elements */}
         <div className="absolute top-0 left-0 w-64 h-64 bg-brand-accent/5 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2 pointer-events-none"></div>
         <div className="absolute bottom-0 right-0 w-64 h-64 bg-brand-accent2/5 rounded-full blur-3xl translate-x-1/2 translate-y-1/2 pointer-events-none"></div>
@@ -481,8 +485,8 @@ const HomePage = ({ episodes, onPlay, isLoading }: { episodes: Episode[], onPlay
              </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {episodes.map(ep => (
-                <div key={ep.id} className="group bg-brand-card border border-white/5 rounded-2xl overflow-hidden hover:border-brand-accent/50 hover:shadow-[0_0_30px_rgba(0,0,0,0.5)] transition-all duration-500">
+              {visibleEpisodes.map(ep => (
+                <div key={ep.id} className="group bg-brand-card border border-white/5 rounded-2xl overflow-hidden hover:border-brand-accent/50 hover:shadow-[0_0_30px_rgba(0,0,0,0.5)] transition-all duration-500 animate-fade-in-up">
                   <div className="relative aspect-square overflow-hidden bg-gray-900">
                     <img src={ep.imageUrl} alt={ep.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 opacity-90 group-hover:opacity-100" />
                     <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-sm">
@@ -529,11 +533,16 @@ const HomePage = ({ episodes, onPlay, isLoading }: { episodes: Episode[], onPlay
             </div>
           )}
           
-          <div className="mt-16 text-center">
-             <button className="text-gray-400 hover:text-brand-accent text-sm font-bold uppercase tracking-widest flex items-center justify-center mx-auto transition-colors">
-               Mehr Episoden laden <ExternalLink size={14} className="ml-2" />
-             </button>
-          </div>
+          {hasMore && (
+            <div className="mt-16 text-center">
+               <button 
+                 onClick={() => setVisibleCount(prev => prev + 6)}
+                 className="text-gray-400 hover:text-brand-accent text-sm font-bold uppercase tracking-widest flex items-center justify-center mx-auto transition-colors"
+               >
+                 Mehr Episoden laden <ExternalLink size={14} className="ml-2" />
+               </button>
+            </div>
+          )}
         </div>
       </section>
     </div>
@@ -545,11 +554,11 @@ const ArtistsPage = ({ artists }: { artists: Artist[] }) => {
   return (
     <div className="pt-32 pb-20 px-4 min-h-screen bg-brand-dark">
       <div className="max-w-7xl mx-auto">
-        <h1 className="text-5xl md:text-7xl font-black text-white italic mb-20 text-center tracking-tighter">THE <span className="text-brand-accent">ARTISTS</span></h1>
+        <h1 className="text-5xl md:text-7xl font-black text-white italic mb-20 text-center tracking-tighter animate-fade-in-up">THE <span className="text-brand-accent">ARTISTS</span></h1>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-16">
           {artists.map(artist => (
-            <div key={artist.id} className="relative group perspective">
+            <div key={artist.id} className="relative group perspective animate-fade-in-up">
               <div className="absolute -inset-2 bg-gradient-to-r from-brand-accent to-brand-accent2 rounded-2xl blur-lg opacity-20 group-hover:opacity-60 transition duration-500"></div>
               <div className="relative bg-brand-card rounded-xl overflow-hidden border border-white/10 transform transition-transform duration-500 hover:-translate-y-2">
                 <div className="aspect-w-16 aspect-h-9 h-96 overflow-hidden bg-gray-900">
@@ -583,8 +592,8 @@ const FaqPage = () => {
   return (
     <div className="pt-32 pb-20 px-4 min-h-screen bg-brand-dark">
       <div className="max-w-3xl mx-auto">
-        <h1 className="text-5xl font-black text-white italic mb-16 text-center tracking-tighter">FAQ</h1>
-        <div className="space-y-4">
+        <h1 className="text-5xl font-black text-white italic mb-16 text-center tracking-tighter animate-fade-in-up">FAQ</h1>
+        <div className="space-y-4 animate-fade-in-up">
           {FAQS.map((faq, idx) => (
             <div key={idx} className={`bg-brand-card rounded-lg overflow-hidden border ${openIndex === idx ? 'border-brand-accent/50' : 'border-white/5'} transition-all`}>
               <button 
@@ -628,7 +637,7 @@ const ContactPage = () => {
   return (
     <div className="pt-32 pb-20 px-4 min-h-screen bg-brand-dark">
       <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16">
-        <div className="flex flex-col justify-center">
+        <div className="flex flex-col justify-center animate-fade-in-up">
           <h1 className="text-6xl font-black text-white italic mb-8 tracking-tighter">KONTAKT <span className="text-brand-accent">AUFNEHMEN</span></h1>
           <p className="text-gray-400 text-lg mb-12 leading-relaxed max-w-md">
             Du hast Fragen, Feedback oder möchtest uns buchen? Wir sind immer offen für neue Projekte und Kooperationen.
@@ -647,7 +656,7 @@ const ContactPage = () => {
           </div>
         </div>
 
-        <div className="bg-brand-card p-10 rounded-3xl border border-white/10 shadow-2xl relative overflow-hidden">
+        <div className="bg-brand-card p-10 rounded-3xl border border-white/10 shadow-2xl relative overflow-hidden animate-fade-in-up delay-100">
           <form onSubmit={handleSubmit} className="space-y-6 relative z-10">
             {/* Form Fields ... */}
              <div>
@@ -705,7 +714,7 @@ const ContactPage = () => {
 
 // Impressum & Privacy (Simplified)
 const SimplePage = ({ title, content }: { title: string, content: React.ReactNode }) => (
-  <div className="pt-32 pb-20 px-4 min-h-screen bg-brand-dark">
+  <div className="pt-32 pb-20 px-4 min-h-screen bg-brand-dark animate-fade-in-up">
     <div className="max-w-3xl mx-auto">
       <h1 className="text-3xl font-bold text-white mb-8 border-b border-gray-800 pb-4">{title}</h1>
       <div className="prose prose-invert prose-lg text-gray-400">
@@ -732,8 +741,8 @@ const AdminLogin = ({ onLogin }: { onLogin: () => void }) => {
   };
 
   return (
-    <div className="min-h-screen bg-black flex items-center justify-center px-4">
-      <div className="max-w-md w-full bg-brand-gray p-8 rounded-xl border border-gray-800 shadow-2xl">
+    <div className="min-h-screen bg-black flex items-center justify-center px-4 animate-fade-in">
+      <div className="max-w-md w-full bg-brand-gray p-8 rounded-xl border border-gray-800 shadow-2xl animate-fade-in-up">
         <div className="text-center mb-8">
           <h2 className="text-2xl font-black text-white italic">ADMIN ACCESS</h2>
           <p className="text-gray-500 text-sm mt-2">Sound4Friends Dashboard</p>
@@ -1055,7 +1064,7 @@ const AdminDashboard = ({
   };
 
   return (
-    <div className="min-h-screen bg-brand-dark flex">
+    <div className="min-h-screen bg-brand-dark flex animate-fade-in">
       {/* Sidebar */}
       <div className="w-64 bg-brand-gray border-r border-gray-800 p-6 hidden md:block">
         <h2 className="text-white font-black italic mb-10">ADMIN PANEL</h2>
@@ -1090,7 +1099,7 @@ const AdminDashboard = ({
         
         {/* DASHBOARD & STATS */}
         {view === 'dashboard' && (
-           <div>
+           <div className="animate-fade-in-up">
               <h1 className="text-3xl font-bold text-white mb-8">Plays Statistik</h1>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
                   <div className="bg-brand-gray p-6 rounded-xl border border-gray-800">
@@ -1122,7 +1131,7 @@ const AdminDashboard = ({
 
         {/* EPISODES MANAGER */}
         {view === 'episodes' && (
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 animate-fade-in-up">
             <div>
                <h1 className="text-3xl font-bold text-white mb-8">Episoden Liste</h1>
                <div className="space-y-4">
@@ -1229,7 +1238,7 @@ const AdminDashboard = ({
 
         {/* ARTISTS MANAGER */}
         {view === 'artists' && (
-           <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+           <div className="grid grid-cols-1 xl:grid-cols-2 gap-8 animate-fade-in-up">
              <div>
                 <h1 className="text-3xl font-bold text-white mb-8">Artists Liste</h1>
                 <div className="space-y-4">
@@ -1275,7 +1284,7 @@ const AdminDashboard = ({
 
         {/* RSS VIEW */}
         {view === 'rss' && (
-          <div>
+          <div className="animate-fade-in-up">
             <div className="flex justify-between items-center mb-8">
               <h1 className="text-3xl font-bold text-white">RSS Feed Generator (Apple Podcast Ready)</h1>
               <button onClick={downloadFeed} className="bg-green-600 hover:bg-green-500 text-white px-4 py-2 rounded font-bold flex items-center transition-colors">
@@ -1401,19 +1410,26 @@ const App = () => {
   const login = () => setUserRole(UserRole.ADMIN);
   const logout = () => setUserRole(UserRole.GUEST);
 
-  const Layout = ({ children }: { children: React.ReactNode }) => (
-    <>
-      <Navbar isAdmin={userRole === UserRole.ADMIN} />
-      {children}
-      <Footer />
-      <PlayerBar 
-        currentEpisode={currentEpisode} 
-        isPlaying={isPlaying} 
-        onPlayPause={togglePlay} 
-        onClose={closePlayer} 
-      />
-    </>
-  );
+  const Layout = ({ children }: { children?: React.ReactNode }) => {
+    const location = useLocation();
+    
+    return (
+      <>
+        <Navbar isAdmin={userRole === UserRole.ADMIN} />
+        {/* Key prop triggers re-animation on route change */}
+        <div key={location.pathname} className="animate-fade-in">
+          {children}
+        </div>
+        <Footer />
+        <PlayerBar 
+          currentEpisode={currentEpisode} 
+          isPlaying={isPlaying} 
+          onPlayPause={togglePlay} 
+          onClose={closePlayer} 
+        />
+      </>
+    );
+  };
 
   return (
     <HashRouter>
