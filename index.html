@@ -4,78 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Sound4Friends – Der Podcast</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- External Google Fonts Link Removed -->
     
-    <style>
-      /* Local Font Definitions */
-      /* Note: You must create a 'fonts' folder and place these woff2 files there */
-      @font-face {
-        font-family: 'Inter';
-        font-style: normal;
-        font-weight: 300;
-        font-display: swap;
-        src: url('./fonts/Inter-Light.woff2') format('woff2'),
-             url('./fonts/Inter-Light.woff') format('woff');
-      }
-      @font-face {
-        font-family: 'Inter';
-        font-style: normal;
-        font-weight: 400;
-        font-display: swap;
-        src: url('./fonts/Inter-Regular.woff2') format('woff2'),
-             url('./fonts/Inter-Regular.woff') format('woff');
-      }
-      @font-face {
-        font-family: 'Inter';
-        font-style: normal;
-        font-weight: 600;
-        font-display: swap;
-        src: url('./fonts/Inter-SemiBold.woff2') format('woff2'),
-             url('./fonts/Inter-SemiBold.woff') format('woff');
-      }
-      @font-face {
-        font-family: 'Inter';
-        font-style: normal;
-        font-weight: 700;
-        font-display: swap;
-        src: url('./fonts/Inter-Bold.woff2') format('woff2'),
-             url('./fonts/Inter-Bold.woff') format('woff');
-      }
-      @font-face {
-        font-family: 'Inter';
-        font-style: normal;
-        font-weight: 900;
-        font-display: swap;
-        src: url('./fonts/Inter-Black.woff2') format('woff2'),
-             url('./fonts/Inter-Black.woff') format('woff');
-      }
-
-      body {
-        background-color: #050505;
-        color: #e5e5e5;
-        font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      }
-      /* Custom Scrollbar */
-      ::-webkit-scrollbar {
-        width: 8px;
-      }
-      ::-webkit-scrollbar-track {
-        background: #1a1a1a; 
-      }
-      ::-webkit-scrollbar-thumb {
-        background: #333; 
-        border-radius: 4px;
-      }
-      ::-webkit-scrollbar-thumb:hover {
-        background: #428CC7; 
-      }
-      
-      /* Smooth scrolling */
-      html {
-        scroll-behavior: smooth;
-      }
-    </style>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="./css/style.css" />
+    
+    <!-- Tailwind CSS (CDN for utility classes) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
     <script>
       tailwind.config = {
         darkMode: 'class',
