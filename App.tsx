@@ -17,42 +17,47 @@ import { Episode, Artist, FaqItem, UserRole, SeoSettings } from './types';
 import { INITIAL_EPISODES, ARTISTS as INITIAL_ARTISTS, FAQS, IMAGES } from './constants';
 
 // --- CONFIGURATION ---
-// ÄNDERE DIESE URL ZU DEINER PROD N8N WEBHOOK URL
-// Der Workflow muss auf POST Requests hören und eine "action" im Body erwarten.
-const N8N_API_URL = "https://n8n-bauerdt.duckdns.org/webhook-test/sound4friends-api";
+// HINWEIS: Dies muss die PRODUKTIONS-URL deines n8n Webhooks sein, nicht die Test-URL.
+const N8N_API_URL = "https://n8n-bauerdt.duckdns.org/webhook/sound4friends-api";
 
 // Helper function for n8n calls
 const callN8n = async (action: string, payload: any = {}) => {
   try {
     const response = await fetch(N8N_API_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action, ...payload })
+      mode: 'cors', // Explicitly set CORS mode
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ action, ...payload }),
     });
+
+    if (!response.ok) {
+        const errorBody = await response.text();
+        console.error(`API Error (${response.status}) for action '${action}':`, errorBody);
+        throw new Error(`API call failed with status ${response.status}`);
+    }
     
-    if (!response.ok) throw new Error(`API Error: ${response.statusText}`);
-    const data = await response.json();
-    return data;
+    const text = await response.text();
+    if (!text) return null; // Handle empty success responses
+    
+    return JSON.parse(text);
+
   } catch (error) {
-    console.error(`Error in action ${action}:`, error);
-    // Fallback on error to keep app usable if n8n is down (optional)
+    console.error(`Network or CORS error in action '${action}':`, error);
+    console.warn("Tipp: Überprüfe, ob der n8n Workflow aktiv ist (Produktions-URL verwenden), und ob die CORS-Einstellungen im 'Respond to Webhook'-Node korrekt sind (`Access-Control-Allow-Origin: *`).");
     return null;
   }
 };
 
 const api = {
   getEpisodes: async (): Promise<Episode[]> => {
-    // Falls n8n noch nicht läuft, nutze Fallback Konstanten für Demo
     const data = await callN8n('get_episodes');
-    // Erwarte, dass n8n ein Array von Episoden zurückgibt. Wenn Struktur anders ist (z.B. { data: [...] }), hier anpassen.
-    // Mapping von SQL snake_case zu TypeScript camelCase falls nötig, hier nehmen wir an n8n gibt passendes JSON.
     return Array.isArray(data) ? data : INITIAL_EPISODES; 
   },
 
   saveEpisode: async (episode: Episode, isNew: boolean): Promise<Episode[]> => {
-    // Sendet die Episode an n8n zum Speichern (Upsert Logik in n8n oder Insert/Update)
     await callN8n('save_episode', { episode, isNew });
-    // Reload list to get fresh state
     return await api.getEpisodes();
   },
 
@@ -78,8 +83,11 @@ const api = {
 
   getSeo: async (): Promise<SeoSettings> => {
     const data = await callN8n('get_seo');
-    // Fallback falls Datenbank leer
-    return data && data.title ? data : {
+    // n8n returns an array with one settings object: [{...}] or []
+    const settings = Array.isArray(data) && data.length > 0 ? data[0] : null;
+
+    // Fallback falls Datenbank leer oder Fehler
+    return settings && settings.title ? settings : {
       title: 'Sound4Friends – Der Podcast',
       description: 'Der Podcast für elektronische Musik. Jeden Monat neu, direkt aus dem Club in deine Ohren.',
       keywords: 'Podcast, Techno, House, Berlin, Nightlife',
@@ -96,7 +104,6 @@ const api = {
     return settings;
   },
 
-  // AI Helper (Kann im gleichen Workflow als 'generate_ai_seo' action laufen)
   generateAiSeo: async (field: string, currentContent: string): Promise<string> => {
     const data = await callN8n('generate_ai_seo', { field, content: currentContent });
     return data?.result || currentContent;
@@ -177,7 +184,7 @@ const SimpleBarChart = ({ data, labels, height = 200 }: { data: number[], labels
   );
 };
 
-const SimpleLineChart = ({ data, height = 200 }: { data: number[], height?: number }) => {
+const SimpleLineChart = ({ data, labels, height = 200 }: { data: number[], labels: string[], height?: number }) => {
   const max = Math.max(...data, 1);
   const points = data.map((val, i) => {
     const x = (i / (data.length - 1)) * 100;
@@ -202,6 +209,10 @@ const SimpleLineChart = ({ data, height = 200 }: { data: number[], height?: numb
            return <circle key={i} cx={x} cy={y} r="1.5" fill="#428CC7" className="animate-pulse" />;
         })}
       </svg>
+      <div className="absolute -bottom-6 left-0 right-0 flex justify-between text-[8px] uppercase font-black text-gray-600">
+        <span>{labels[0]}</span>
+        <span>{labels[labels.length - 1]}</span>
+      </div>
     </div>
   );
 };
@@ -840,6 +851,136 @@ const EpisodeEditor = ({ episode, onSave, onCancel }: { episode: Partial<Episode
   );
 };
 
+const ArtistEditor = ({ artist, onSave, onCancel }: { artist: Partial<Artist>, onSave: (a: any) => void, onCancel: () => void }) => {
+  const [formData, setFormData] = useState<Partial<Artist>>({
+    name: '', role: '', bio: '', image: '',
+    ...artist
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave({
+      ...formData,
+      id: formData.id || Date.now().toString(),
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
+      <div className="bg-brand-gray border border-white/10 rounded-[40px] w-full max-w-lg shadow-3xl max-h-[90vh] overflow-y-auto">
+        <div className="p-8 border-b border-white/5 flex justify-between items-center sticky top-0 bg-brand-gray z-10">
+          <h3 className="text-2xl font-black text-white italic uppercase tracking-tighter">{artist.id ? 'Artist Bearbeiten' : 'Neuer Artist'}</h3>
+          <button onClick={onCancel} className="p-2 hover:bg-white/10 rounded-full transition-colors"><X size={24} className="text-gray-400" /></button>
+        </div>
+        <form onSubmit={handleSubmit} className="p-8 space-y-6">
+          <div className="space-y-2">
+            <label className="text-[10px] uppercase font-black tracking-widest text-gray-500">Name</label>
+            <input required value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
+          </div>
+          <div className="space-y-2">
+            <label className="text-[10px] uppercase font-black tracking-widest text-gray-500">Rolle</label>
+            <input required value={formData.role} onChange={e => setFormData({ ...formData, role: e.target.value })} placeholder="z.B. Resident DJ" className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
+          </div>
+          <div className="space-y-2">
+            <label className="text-[10px] uppercase font-black tracking-widest text-gray-500">Biografie</label>
+            <textarea rows={4} value={formData.bio} onChange={e => setFormData({ ...formData, bio: e.target.value })} className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 text-white focus:border-brand-accent outline-none resize-none" />
+          </div>
+          <div className="space-y-2">
+            <FileDropZone label="Artist Bild" accept="image/*" folder="/Uploads/artists" initialUrl={formData.image || ''} icon={ImageIcon} onFileUploaded={(url) => setFormData({ ...formData, image: url })} />
+            <div className="flex items-center gap-2 mt-2">
+              <LinkIcon size={14} className="text-gray-500" />
+              <input
+                value={formData.image}
+                onChange={e => setFormData({ ...formData, image: e.target.value })}
+                placeholder="Oder Bild-URL eingeben"
+                className="bg-transparent border-b border-white/10 w-full text-xs p-2 focus:border-brand-accent outline-none text-gray-400 focus:text-white transition-colors"
+              />
+            </div>
+          </div>
+          <div className="pt-6 flex gap-4">
+            <button type="button" onClick={onCancel} className="flex-1 py-4 bg-white/5 text-white font-bold uppercase tracking-widest text-xs rounded-2xl hover:bg-white/10">Abbrechen</button>
+            <button type="submit" className="flex-[2] py-4 bg-brand-accent text-black font-bold uppercase tracking-widest text-xs rounded-2xl hover:bg-white shadow-xl">Speichern</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+const StatsDashboard = ({ episodes }: { episodes: Episode[] }) => {
+  const stats = useMemo(() => {
+    if (!episodes || episodes.length === 0) {
+      return {
+        totalPlays: 0,
+        averagePlays: 0,
+        mostPlayedEpisode: null,
+        playsPerEpisode: { labels: [], data: [] },
+        playsOverTime: { labels: [], data: [] },
+      };
+    }
+
+    const sortedEpisodes = [...episodes].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+    const totalPlays = sortedEpisodes.reduce((sum, ep) => sum + (ep.playCount || 0), 0);
+    const averagePlays = Math.round(totalPlays / sortedEpisodes.length);
+    const mostPlayedEpisode = [...sortedEpisodes].sort((a, b) => (b.playCount || 0) - (a.playCount || 0))[0];
+
+    const playsPerEpisode = {
+      labels: sortedEpisodes.map(ep => `#${ep.episodeNumber}`),
+      data: sortedEpisodes.map(ep => ep.playCount || 0),
+    };
+
+    const monthlyPlays: { [key: string]: number } = {};
+    sortedEpisodes.forEach(ep => {
+      const date = new Date(ep.date);
+      const key = date.toLocaleString('de-DE', { month: 'short', year: '2-digit' });
+      monthlyPlays[key] = (monthlyPlays[key] || 0) + (ep.playCount || 0);
+    });
+
+    const playsOverTime = {
+      labels: Object.keys(monthlyPlays),
+      data: Object.values(monthlyPlays),
+    };
+
+    return { totalPlays, averagePlays, mostPlayedEpisode, playsPerEpisode, playsOverTime };
+  }, [episodes]);
+
+  return (
+    <div className="animate-fade-in space-y-10">
+      {/* Key Metrics */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="bg-brand-card p-6 rounded-3xl border border-white/5 flex flex-col justify-between">
+           <div className="flex items-center gap-4 text-gray-400 text-sm font-bold uppercase tracking-widest"><Play size={16}/> Gesamte Wiedergaben</div>
+           <div className="text-4xl font-black text-white mt-4">{stats.totalPlays.toLocaleString('de-DE')}</div>
+        </div>
+        <div className="bg-brand-card p-6 rounded-3xl border border-white/5 flex flex-col justify-between">
+            <div className="flex items-center gap-4 text-gray-400 text-sm font-bold uppercase tracking-widest"><BarChart3 size={16}/> Ø Wiedergaben / Folge</div>
+           <div className="text-4xl font-black text-white mt-4">{stats.averagePlays.toLocaleString('de-DE')}</div>
+        </div>
+        <div className="bg-brand-card p-6 rounded-3xl border border-white/5 flex flex-col justify-between">
+            <div className="flex items-center gap-4 text-gray-400 text-sm font-bold uppercase tracking-widest"><TrendingUp size={16}/> Top Episode</div>
+           <div>
+             <div className="text-2xl font-bold text-white mt-4 truncate">{stats.mostPlayedEpisode?.title || 'N/A'}</div>
+             <div className="text-brand-accent font-black">{stats.mostPlayedEpisode?.playCount?.toLocaleString('de-DE') || 0} Plays</div>
+           </div>
+        </div>
+      </div>
+
+      {/* Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+        <div className="bg-brand-card p-8 rounded-[40px] border border-white/5">
+            <h3 className="text-lg font-black text-white italic uppercase mb-4">Wiedergaben pro Folge</h3>
+            <SimpleBarChart data={stats.playsPerEpisode.data} labels={stats.playsPerEpisode.labels} />
+        </div>
+        <div className="bg-brand-card p-8 rounded-[40px] border border-white/5">
+            <h3 className="text-lg font-black text-white italic uppercase mb-4">Wiedergaben über Zeit</h3>
+            <SimpleLineChart data={stats.playsOverTime.data} labels={stats.playsOverTime.labels} />
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // --- ADMIN DASHBOARD ---
 const AdminDashboard = ({ 
   episodes, artists, seo, onUpdateEpisodes, onUpdateArtists, onUpdateSeo, onLogout 
@@ -847,8 +988,9 @@ const AdminDashboard = ({
   episodes: Episode[], artists: Artist[], seo: SeoSettings, 
   onUpdateEpisodes: (e: Episode[]) => void, onUpdateArtists: (a: Artist[]) => void, onUpdateSeo: (s: SeoSettings) => void, onLogout: () => void 
 }) => {
-  const [activeTab, setActiveTab] = useState<'episodes' | 'artists' | 'seo'>('episodes');
+  const [activeTab, setActiveTab] = useState<'episodes' | 'artists' | 'seo' | 'stats'>('episodes');
   const [editingEpisode, setEditingEpisode] = useState<Partial<Episode> | null>(null);
+  const [editingArtist, setEditingArtist] = useState<Partial<Artist> | null>(null);
 
   const handleSaveEpisode = async (ep: Episode) => {
     const isNew = !episodes.find(e => e.id === ep.id);
@@ -861,6 +1003,20 @@ const AdminDashboard = ({
     if (confirm('Wirklich löschen?')) {
       const updated = await api.deleteEpisode(id);
       onUpdateEpisodes(updated);
+    }
+  };
+
+  const handleSaveArtist = async (artist: Artist) => {
+    const isNew = !artists.find(a => a.id === artist.id);
+    const updated = await api.saveArtist(artist, isNew);
+    onUpdateArtists(updated);
+    setEditingArtist(null);
+  };
+
+  const handleDeleteArtist = async (id: string) => {
+    if (confirm('Diesen Artist wirklich löschen?')) {
+        const updated = await api.deleteArtist(id);
+        onUpdateArtists(updated);
     }
   };
 
@@ -882,7 +1038,8 @@ const AdminDashboard = ({
            {[
              { id: 'episodes', label: 'Episoden', icon: Music },
              { id: 'artists', label: 'Artists', icon: Users },
-             { id: 'seo', label: 'SEO & Metadaten', icon: Globe }
+             { id: 'seo', label: 'SEO & Metadaten', icon: Globe },
+             { id: 'stats', label: 'Statistiken', icon: BarChart }
            ].map(tab => (
              <button 
                key={tab.id} 
@@ -895,7 +1052,7 @@ const AdminDashboard = ({
         </div>
 
         {activeTab === 'episodes' && (
-          <div className="space-y-6">
+          <div className="space-y-6 animate-fade-in">
              <div className="flex justify-between items-center bg-brand-card p-6 rounded-3xl border border-white/5">
                 <div>
                    <h2 className="text-2xl font-black text-white italic uppercase">Alle Episoden</h2>
@@ -927,14 +1084,39 @@ const AdminDashboard = ({
         )}
 
         {activeTab === 'artists' && (
-           <div className="text-center py-20 text-gray-500">
-             <Users size={48} className="mx-auto mb-4 opacity-20"/>
-             <p>Artist Management Coming Soon...</p>
-           </div>
+           <div className="space-y-6 animate-fade-in">
+             <div className="flex justify-between items-center bg-brand-card p-6 rounded-3xl border border-white/5">
+                <div>
+                   <h2 className="text-2xl font-black text-white italic uppercase">Alle Artists</h2>
+                   <p className="text-gray-400 text-sm">{artists.length} Profile</p>
+                </div>
+                <button onClick={() => setEditingArtist({})} className="bg-brand-accent text-black px-6 py-3 rounded-xl font-bold uppercase tracking-widest text-xs hover:bg-white transition-all flex items-center gap-2"><UserPlus size={14}/> Neuer Artist</button>
+             </div>
+             
+             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+               {artists.map(artist => (
+                 <div key={artist.id} className="bg-brand-card p-4 rounded-2xl border border-white/5 flex items-center gap-4 hover:border-white/10 transition-all group">
+                    <img src={artist.image} className="w-16 h-16 rounded-full object-cover" />
+                    <div className="flex-1 min-w-0">
+                       <h3 className="text-white font-bold truncate">{artist.name}</h3>
+                       <div className="text-brand-accent text-[10px] font-black uppercase tracking-widest">{artist.role}</div>
+                    </div>
+                    <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                       <button onClick={() => setEditingArtist(artist)} className="p-2 bg-white/5 hover:bg-brand-accent hover:text-black rounded-lg text-gray-400 transition-colors"><Edit size={16}/></button>
+                       <button onClick={() => handleDeleteArtist(artist.id)} className="p-2 bg-white/5 hover:bg-red-500 hover:text-white rounded-lg text-gray-400 transition-colors"><Trash2 size={16}/></button>
+                    </div>
+                 </div>
+               ))}
+             </div>
+          </div>
         )}
 
         {activeTab === 'seo' && (
            <SeoDashboard seo={seo} onUpdateSeo={onUpdateSeo} onSave={handleSaveSeo} />
+        )}
+
+        {activeTab === 'stats' && (
+           <StatsDashboard episodes={episodes} />
         )}
       </div>
 
@@ -943,6 +1125,13 @@ const AdminDashboard = ({
           episode={editingEpisode} 
           onSave={handleSaveEpisode} 
           onCancel={() => setEditingEpisode(null)} 
+        />
+      )}
+      {editingArtist && (
+        <ArtistEditor 
+          artist={editingArtist} 
+          onSave={handleSaveArtist} 
+          onCancel={() => setEditingArtist(null)} 
         />
       )}
     </div>
@@ -960,6 +1149,30 @@ const App = () => {
   // Player state
   const [currentEpisode, setCurrentEpisode] = useState<Episode | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+
+  const handleLogout = () => {
+    localStorage.removeItem('adminSessionStart');
+    setUserRole(UserRole.GUEST);
+  };
+  
+  // Session Management
+  useEffect(() => {
+    const checkSession = () => {
+      const sessionStart = localStorage.getItem('adminSessionStart');
+      if (sessionStart) {
+        const elapsed = Date.now() - parseInt(sessionStart, 10);
+        if (elapsed < 30 * 60 * 1000) {
+          setUserRole(UserRole.ADMIN);
+        } else {
+          handleLogout();
+        }
+      }
+    };
+
+    checkSession();
+    const interval = setInterval(checkSession, 60 * 1000); // Check every minute
+    return () => clearInterval(interval);
+  }, []);
 
   // Load data
   useEffect(() => {
@@ -1018,9 +1231,11 @@ const App = () => {
     }
   }, [seo]);
 
-  const handleLogin = () => setUserRole(UserRole.ADMIN);
-  const handleLogout = () => setUserRole(UserRole.GUEST);
-
+  const handleLogin = () => {
+    localStorage.setItem('adminSessionStart', Date.now().toString());
+    setUserRole(UserRole.ADMIN);
+  };
+  
   return (
     <HashRouter>
       <div className="font-sans text-gray-200 antialiased selection:bg-brand-accent selection:text-black bg-brand-dark min-h-screen">
