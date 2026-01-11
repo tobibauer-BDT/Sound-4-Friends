@@ -40,3 +40,13 @@ export interface UploadFile {
   type: 'image' | 'audio';
   folder: string; // e.g. "/Uploads/Episode-image"
 }
+
+export interface SeoSettings {
+  title: string;
+  description: string;
+  keywords: string;
+  mainCoverUrl: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImageUrl?: string;
+}
