@@ -49,4 +49,5 @@ export interface SeoSettings {
   ogTitle?: string;
   ogDescription?: string;
   ogImageUrl?: string;
+  siteUrl?: string;
 }

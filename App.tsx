@@ -10,118 +10,96 @@ import {
   Type as FontIcon, Calendar, Clock, Image as ImageIcon, Music2, AlertCircle,
   FileCode, Terminal, ChevronRight, UploadCloud, FileAudio, FileWarning,
   UserPlus, UserCog, Camera, BarChart, TrendingUp, CalendarDays, Activity,
-  Globe, Search, Info, AlertTriangle, ShieldCheck, RefreshCw, Sparkles
+  Globe, Search, Info, AlertTriangle, ShieldCheck, RefreshCw, Sparkles,
+  Link as LinkIcon, Facebook, Twitter, MessageCircle, Send, Radio
 } from 'lucide-react';
 import { Episode, Artist, FaqItem, UserRole, SeoSettings } from './types';
 import { INITIAL_EPISODES, ARTISTS as INITIAL_ARTISTS, FAQS, IMAGES } from './constants';
 
-// --- DATABASE SIMULATION LAYER (SQL PREP) ---
-const DB_KEYS = {
-  EPISODES: 's4f_episodes',
-  ARTISTS: 's4f_artists',
-  SEO: 's4f_seo_settings'
+// --- CONFIGURATION ---
+// ÄNDERE DIESE URL ZU DEINER PROD N8N WEBHOOK URL
+// Der Workflow muss auf POST Requests hören und eine "action" im Body erwarten.
+const N8N_API_URL = "https://n8n-bauerdt.duckdns.org/webhook-test/sound4friends-api";
+
+// Helper function for n8n calls
+const callN8n = async (action: string, payload: any = {}) => {
+  try {
+    const response = await fetch(N8N_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, ...payload })
+    });
+    
+    if (!response.ok) throw new Error(`API Error: ${response.statusText}`);
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error(`Error in action ${action}:`, error);
+    // Fallback on error to keep app usable if n8n is down (optional)
+    return null;
+  }
 };
-
-// CONFIG: Hier deine n8n Webhook URL eintragen
-const N8N_WEBHOOK_URL = "https://n8n.your-domain.com/webhook/seo-optimization";
-
-const mockDelay = (ms = 800) => new Promise(resolve => setTimeout(resolve, ms));
 
 const api = {
   getEpisodes: async (): Promise<Episode[]> => {
-    await mockDelay(500);
-    const stored = localStorage.getItem(DB_KEYS.EPISODES);
-    return stored ? JSON.parse(stored) : INITIAL_EPISODES;
+    // Falls n8n noch nicht läuft, nutze Fallback Konstanten für Demo
+    const data = await callN8n('get_episodes');
+    // Erwarte, dass n8n ein Array von Episoden zurückgibt. Wenn Struktur anders ist (z.B. { data: [...] }), hier anpassen.
+    // Mapping von SQL snake_case zu TypeScript camelCase falls nötig, hier nehmen wir an n8n gibt passendes JSON.
+    return Array.isArray(data) ? data : INITIAL_EPISODES; 
   },
+
   saveEpisode: async (episode: Episode, isNew: boolean): Promise<Episode[]> => {
-    await mockDelay(1000);
-    const current = await api.getEpisodes();
-    let updated;
-    if (isNew) {
-      updated = [episode, ...current];
-    } else {
-      updated = current.map(e => e.id === episode.id ? episode : e);
-    }
-    localStorage.setItem(DB_KEYS.EPISODES, JSON.stringify(updated));
-    return updated;
+    // Sendet die Episode an n8n zum Speichern (Upsert Logik in n8n oder Insert/Update)
+    await callN8n('save_episode', { episode, isNew });
+    // Reload list to get fresh state
+    return await api.getEpisodes();
   },
+
   deleteEpisode: async (id: string): Promise<Episode[]> => {
-    await mockDelay(800);
-    const current = await api.getEpisodes();
-    const updated = current.filter(e => e.id !== id);
-    localStorage.setItem(DB_KEYS.EPISODES, JSON.stringify(updated));
-    return updated;
+    await callN8n('delete_episode', { id });
+    return await api.getEpisodes();
   },
+
   getArtists: async (): Promise<Artist[]> => {
-    await mockDelay(400);
-    const stored = localStorage.getItem(DB_KEYS.ARTISTS);
-    return stored ? JSON.parse(stored) : INITIAL_ARTISTS;
+    const data = await callN8n('get_artists');
+    return Array.isArray(data) ? data : INITIAL_ARTISTS;
   },
+
   saveArtist: async (artist: Artist, isNew: boolean): Promise<Artist[]> => {
-    await mockDelay(1000);
-    const current = await api.getArtists();
-    let updated;
-    if (isNew) {
-      updated = [artist, ...current];
-    } else {
-      updated = current.map(a => a.id === artist.id ? artist : a);
-    }
-    localStorage.setItem(DB_KEYS.ARTISTS, JSON.stringify(updated));
-    return updated;
+    await callN8n('save_artist', { artist, isNew });
+    return await api.getArtists();
   },
+
   deleteArtist: async (id: string): Promise<Artist[]> => {
-    await mockDelay(800);
-    const current = await api.getArtists();
-    const updated = current.filter(a => a.id !== id);
-    localStorage.setItem(DB_KEYS.ARTISTS, JSON.stringify(updated));
-    return updated;
+    await callN8n('delete_artist', { id });
+    return await api.getArtists();
   },
+
   getSeo: async (): Promise<SeoSettings> => {
-    await mockDelay(300);
-    const stored = localStorage.getItem(DB_KEYS.SEO);
-    return stored ? JSON.parse(stored) : {
+    const data = await callN8n('get_seo');
+    // Fallback falls Datenbank leer
+    return data && data.title ? data : {
       title: 'Sound4Friends – Der Podcast',
       description: 'Der Podcast für elektronische Musik. Jeden Monat neu, direkt aus dem Club in deine Ohren.',
       keywords: 'Podcast, Techno, House, Berlin, Nightlife',
       mainCoverUrl: IMAGES.LOGO_SQUARE,
       ogTitle: 'Sound4Friends – Der Podcast',
       ogDescription: 'Der Podcast für elektronische Musik. Jeden Monat neu, direkt aus dem Club in deine Ohren.',
-      ogImageUrl: IMAGES.LOGO_SQUARE
+      ogImageUrl: IMAGES.LOGO_SQUARE,
+      siteUrl: 'https://sound4friends.de'
     };
   },
+
   saveSeo: async (settings: SeoSettings): Promise<SeoSettings> => {
-    await mockDelay(1200);
-    localStorage.setItem(DB_KEYS.SEO, JSON.stringify(settings));
+    await callN8n('save_seo', { settings });
     return settings;
   },
-  // AI Helper: Calls n8n webhook
-  generateAiSeo: async (field: string, currentContent: string): Promise<string> => {
-    // In Production: Uncomment the fetch call below and remove the simulation block
-    /*
-    try {
-      const response = await fetch(N8N_WEBHOOK_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ field, content: currentContent })
-      });
-      const data = await response.json();
-      return data.result || currentContent;
-    } catch (error) {
-      console.error("AI Webhook Error:", error);
-      return currentContent; 
-    }
-    */
 
-    // SIMULATION (Remove this when connecting real n8n)
-    await mockDelay(1500);
-    const suggestions: Record<string, string> = {
-      title: "Sound4Friends – Dein ultimativer Techno & House Podcast aus Berlin",
-      description: "Tauche ein in die pulsierende Welt von Sound4Friends. Monatliche DJ-Sets, exklusive Interviews und die heißesten Deep House Tracks direkt aus dem Underground.",
-      keywords: "Techno Podcast, Deep House Berlin, DJ Sets, Electronic Music, Club Culture, Sound4Friends, Underground Music",
-      ogTitle: "Jetzt hören: Neue Deep House Vibes bei Sound4Friends",
-      ogDescription: "Verpasse nicht die neuste Folge! Exklusive Sets und News aus der Szene. Klick hier für den ultimativen Sound.",
-    };
-    return suggestions[field] || (currentContent + " (AI Optimized)");
+  // AI Helper (Kann im gleichen Workflow als 'generate_ai_seo' action laufen)
+  generateAiSeo: async (field: string, currentContent: string): Promise<string> => {
+    const data = await callN8n('generate_ai_seo', { field, content: currentContent });
+    return data?.result || currentContent;
   }
 };
 
@@ -137,14 +115,15 @@ const generateRSSFeed = (episodes: Episode[]) => {
   const baseUrl = window.location.origin;
   const items = episodes.map(ep => `
     <item>
-      <title>${ep.title}</title>
-      <description>${ep.description}</description>
+      <title><![CDATA[${ep.title}]]></title>
+      <description><![CDATA[${ep.description}]]></description>
+      <itunes:summary><![CDATA[${ep.description}]]></itunes:summary>
       <pubDate>${new Date(ep.date).toUTCString()}</pubDate>
       <enclosure url="${ep.audioUrl}" length="0" type="audio/mpeg"/>
       <itunes:duration>${ep.duration}</itunes:duration>
       <itunes:image href="${ep.imageUrl}"/>
-      <itunes:season>${ep.season || 1}</itunes:season>
-      <itunes:episode>${ep.episodeNumber || 1}</itunes:episode>
+      ${ep.season ? `<itunes:season>${ep.season}</itunes:season>` : ''}
+      ${ep.episodeNumber ? `<itunes:episode>${ep.episodeNumber}</itunes:episode>` : ''}
       <itunes:episodeType>${ep.episodeType || 'full'}</itunes:episodeType>
       <itunes:explicit>${ep.explicit ? 'yes' : 'no'}</itunes:explicit>
       <itunes:author>${ep.author || 'Sound4Friends'}</itunes:author>
@@ -306,9 +285,11 @@ const Footer = () => (
         <div>
           <h3 className="text-white font-bold uppercase tracking-wider mb-6 text-sm">Social</h3>
           <div className="flex space-x-4">
-            <a href="#" className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:text-brand-accent"><Instagram size={20} /></a>
-            <a href="#" className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:text-brand-accent"><Music size={20} /></a>
-            <a href="#" className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:text-brand-accent"><Mic2 size={20} /></a>
+            <a href="#" title="X (Twitter)" className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:text-brand-accent transition-all hover:scale-110"><Twitter size={20} /></a>
+            <a href="#" title="Facebook" className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:text-brand-accent transition-all hover:scale-110"><Facebook size={20} /></a>
+            <a href="#" title="Instagram" className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:text-brand-accent transition-all hover:scale-110"><Instagram size={20} /></a>
+            <a href="#" title="WhatsApp" className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:text-brand-accent transition-all hover:scale-110"><MessageCircle size={20} /></a>
+            <a href="#" title="Telegram" className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:text-brand-accent transition-all hover:scale-110"><Send size={20} /></a>
           </div>
         </div>
       </div>
@@ -655,6 +636,7 @@ const SeoDashboard = ({ seo, onUpdateSeo, onSave }: { seo: SeoSettings, onUpdate
               <SeoField label="SEO Seitentitel" name="title" value={seo.title} onChange={handleChange} onAiClick={handleAiGenerate} isLoading={aiLoadingField === 'title'} placeholder="Sound4Friends – Der Podcast" />
               <SeoField label="Meta-Beschreibung" name="description" value={seo.description} onChange={handleChange} onAiClick={handleAiGenerate} isLoading={aiLoadingField === 'description'} type="textarea" placeholder="Tauche ein in die Welt der elektronischen Musik..." />
               <SeoField label="Keywords" name="keywords" value={seo.keywords} onChange={handleChange} onAiClick={handleAiGenerate} isLoading={aiLoadingField === 'keywords'} placeholder="Techno, Podcast, Deep House" />
+              <SeoField label="Website URL" name="siteUrl" value={seo.siteUrl || ''} onChange={handleChange} onAiClick={handleAiGenerate} isLoading={aiLoadingField === 'siteUrl'} placeholder="https://sound4friends.de" />
            </div>
         </div>
 
@@ -667,14 +649,25 @@ const SeoDashboard = ({ seo, onUpdateSeo, onSave }: { seo: SeoSettings, onUpdate
            <div className="space-y-6">
               <SeoField label="OG Titel (Social Media)" name="ogTitle" value={seo.ogTitle || ''} onChange={handleChange} onAiClick={handleAiGenerate} isLoading={aiLoadingField === 'ogTitle'} placeholder="Z.B. Höre Sound4Friends auf Spotify" />
               <SeoField label="OG Beschreibung" name="ogDescription" value={seo.ogDescription || ''} onChange={handleChange} onAiClick={handleAiGenerate} isLoading={aiLoadingField === 'ogDescription'} type="textarea" placeholder="Kurze, knackige Beschreibung für Social Media..." />
-              <FileDropZone 
-                label="Open Graph Bild"
-                accept="image/*"
-                folder="/Uploads/og-image"
-                initialUrl={seo.ogImageUrl || ''}
-                icon={ImageIcon}
-                onFileUploaded={(url) => onUpdateSeo({ ...seo, ogImageUrl: url })}
-              />
+              <div className="space-y-2">
+                 <FileDropZone 
+                   label="Open Graph Bild"
+                   accept="image/*"
+                   folder="/Uploads/og-image"
+                   initialUrl={seo.ogImageUrl || ''}
+                   icon={ImageIcon}
+                   onFileUploaded={(url) => onUpdateSeo({ ...seo, ogImageUrl: url })}
+                 />
+                 <div className="flex items-center gap-2 mt-2">
+                   <LinkIcon size={14} className="text-gray-500" />
+                   <input 
+                     value={seo.ogImageUrl || ''} 
+                     onChange={e => onUpdateSeo({ ...seo, ogImageUrl: e.target.value })} 
+                     placeholder="Oder Bild-URL eingeben" 
+                     className="bg-transparent border-b border-white/10 w-full text-xs p-2 focus:border-brand-accent outline-none text-gray-400 focus:text-white transition-colors"
+                   />
+                 </div>
+              </div>
            </div>
         </div>
 
@@ -687,7 +680,7 @@ const SeoDashboard = ({ seo, onUpdateSeo, onSave }: { seo: SeoSettings, onUpdate
           <h3 className="text-sm font-black text-gray-500 uppercase tracking-widest mb-6 flex items-center"><Search size={14} className="mr-2"/> Google Vorschau</h3>
           <div className="bg-white p-6 rounded-2xl mb-12 shadow-inner">
              <div className="text-[#1a0dab] text-xl hover:underline cursor-pointer mb-1 truncate">{seo.title || "Sound4Friends – Der Podcast"}</div>
-             <div className="text-[#006621] text-sm mb-1">https://sound4friends.de</div>
+             <div className="text-[#006621] text-sm mb-1">{seo.siteUrl || "https://sound4friends.de"}</div>
              <div className="text-[#545454] text-sm leading-snug line-clamp-2">{seo.description || "Tauche ein in die Welt der elektronischen Musik..."}</div>
           </div>
 
@@ -703,7 +696,7 @@ const SeoDashboard = ({ seo, onUpdateSeo, onSave }: { seo: SeoSettings, onUpdate
                 </div>
              </div>
              <div className="p-4 bg-[#242424]">
-                <div className="text-[10px] text-gray-400 uppercase font-black tracking-widest mb-1">SOUND4FRIENDS.DE</div>
+                <div className="text-[10px] text-gray-400 uppercase font-black tracking-widest mb-1">{seo.siteUrl ? new URL(seo.siteUrl).hostname.toUpperCase() : "SOUND4FRIENDS.DE"}</div>
                 <div className="text-sm font-bold text-white leading-tight truncate">{seo.ogTitle || seo.title}</div>
                 <div className="mt-1 text-xs text-gray-500 line-clamp-2">{seo.ogDescription || seo.description}</div>
              </div>
@@ -718,7 +711,9 @@ const SeoDashboard = ({ seo, onUpdateSeo, onSave }: { seo: SeoSettings, onUpdate
 
 const EpisodeEditor = ({ episode, onSave, onCancel }: { episode: Partial<Episode>, onSave: (e: any) => void, onCancel: () => void }) => {
   const [formData, setFormData] = useState<Partial<Episode>>({
-     title: '', description: '', date: new Date().toISOString().split('T')[0], duration: '', audioUrl: '', imageUrl: '', ...episode
+     title: '', description: '', date: new Date().toISOString().split('T')[0], duration: '', audioUrl: '', imageUrl: '', 
+     season: 1, episodeNumber: 1, episodeType: 'full', explicit: false, author: '',
+     ...episode
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -737,8 +732,9 @@ const EpisodeEditor = ({ episode, onSave, onCancel }: { episode: Partial<Episode
            <h3 className="text-2xl font-black text-white italic uppercase tracking-tighter">{episode.id ? 'Episode Bearbeiten' : 'Neue Episode'}</h3>
            <button onClick={onCancel} className="p-2 hover:bg-white/10 rounded-full transition-colors"><X size={24} className="text-gray-400" /></button>
         </div>
-        <form onSubmit={handleSubmit} className="p-8 space-y-6">
+        <form onSubmit={handleSubmit} className="p-8 space-y-8">
            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Basic Details */}
               <div className="space-y-6">
                  <div className="space-y-2">
                     <label className="text-[10px] uppercase font-black tracking-widest text-gray-500">Titel</label>
@@ -753,56 +749,87 @@ const EpisodeEditor = ({ episode, onSave, onCancel }: { episode: Partial<Episode
                     <input placeholder="z.B. 60:00" value={formData.duration} onChange={e => setFormData({...formData, duration: e.target.value})} className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
                  </div>
               </div>
+
+              {/* Media Uploads */}
               <div className="space-y-4">
-                 <FileDropZone label="Cover Image" accept="image/*" folder="/Uploads/episodes" initialUrl={formData.imageUrl || ''} icon={ImageIcon} onFileUploaded={(url) => setFormData({...formData, imageUrl: url})} />
-                 <FileDropZone label="Audio File" accept="audio/*" folder="/Uploads/audio" initialUrl={formData.audioUrl || ''} icon={Music2} onFileUploaded={(url) => setFormData({...formData, audioUrl: url})} />
+                 <div className="space-y-2">
+                   <FileDropZone label="Cover Image" accept="image/*" folder="/Uploads/episodes" initialUrl={formData.imageUrl || ''} icon={ImageIcon} onFileUploaded={(url) => setFormData({...formData, imageUrl: url})} />
+                   <div className="flex items-center gap-2 mt-2">
+                     <LinkIcon size={14} className="text-gray-500" />
+                     <input 
+                       value={formData.imageUrl} 
+                       onChange={e => setFormData({...formData, imageUrl: e.target.value})} 
+                       placeholder="Oder Bild-URL eingeben" 
+                       className="bg-transparent border-b border-white/10 w-full text-xs p-2 focus:border-brand-accent outline-none text-gray-400 focus:text-white transition-colors"
+                     />
+                   </div>
+                 </div>
+                 
+                 <div className="space-y-2">
+                   <FileDropZone label="Audio File" accept="audio/*" folder="/Uploads/audio" initialUrl={formData.audioUrl || ''} icon={Music2} onFileUploaded={(url) => setFormData({...formData, audioUrl: url})} />
+                   <div className="flex items-center gap-2 mt-2">
+                     <LinkIcon size={14} className="text-gray-500" />
+                     <input 
+                       value={formData.audioUrl} 
+                       onChange={e => setFormData({...formData, audioUrl: e.target.value})} 
+                       placeholder="Oder Audio-URL eingeben" 
+                       className="bg-transparent border-b border-white/10 w-full text-xs p-2 focus:border-brand-accent outline-none text-gray-400 focus:text-white transition-colors"
+                     />
+                   </div>
+                 </div>
               </div>
            </div>
+
+           {/* iTunes / Apple Podcast Metadata Section */}
+           <div className="bg-white/5 p-6 rounded-3xl border border-white/5 space-y-4">
+              <h4 className="text-sm font-black uppercase tracking-widest text-brand-accent flex items-center"><Music className="mr-2" size={16}/> iTunes & Apple Podcast Metadaten</h4>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                 <div className="space-y-2">
+                    <label className="text-[10px] uppercase font-black tracking-widest text-gray-500">Staffel</label>
+                    <input type="number" value={formData.season || ''} onChange={e => setFormData({...formData, season: parseInt(e.target.value) || undefined})} className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" placeholder="1" />
+                 </div>
+                 <div className="space-y-2">
+                    <label className="text-[10px] uppercase font-black tracking-widest text-gray-500">Episode Nr.</label>
+                    <input type="number" value={formData.episodeNumber || ''} onChange={e => setFormData({...formData, episodeNumber: parseInt(e.target.value) || undefined})} className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" placeholder="1" />
+                 </div>
+                 <div className="space-y-2 col-span-2 md:col-span-2">
+                    <label className="text-[10px] uppercase font-black tracking-widest text-gray-500">Episode Typ</label>
+                    <div className="flex bg-black/40 rounded-2xl p-1 border border-white/10">
+                       {['full', 'trailer', 'bonus'].map(type => (
+                         <button 
+                           key={type}
+                           type="button"
+                           onClick={() => setFormData({...formData, episodeType: type as any})}
+                           className={`flex-1 py-3 rounded-xl text-xs font-bold uppercase transition-all ${formData.episodeType === type ? 'bg-brand-accent text-black shadow-lg' : 'text-gray-500 hover:text-white'}`}
+                         >
+                           {type}
+                         </button>
+                       ))}
+                    </div>
+                 </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                 <div className="space-y-2">
+                    <label className="text-[10px] uppercase font-black tracking-widest text-gray-500">iTunes Autor</label>
+                    <input value={formData.author || ''} onChange={e => setFormData({...formData, author: e.target.value})} className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" placeholder="Sound4Friends" />
+                 </div>
+                 <div className="flex items-center h-full pt-6">
+                    <label className="flex items-center cursor-pointer group">
+                       <div className={`w-6 h-6 rounded-md border flex items-center justify-center mr-3 transition-all ${formData.explicit ? 'bg-red-500 border-red-500' : 'border-white/20 group-hover:border-white'}`}>
+                          {formData.explicit && <CheckCircle size={14} className="text-white" />}
+                       </div>
+                       <input type="checkbox" className="hidden" checked={formData.explicit || false} onChange={e => setFormData({...formData, explicit: e.target.checked})} />
+                       <span className="text-xs font-bold uppercase tracking-widest text-gray-400 group-hover:text-white transition-colors">Explicit / Anstößige Inhalte</span>
+                    </label>
+                 </div>
+              </div>
+           </div>
+
            <div className="space-y-2">
               <label className="text-[10px] uppercase font-black tracking-widest text-gray-500">Beschreibung</label>
               <textarea rows={4} value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 text-white focus:border-brand-accent outline-none resize-none" />
            </div>
-           <div className="pt-6 flex gap-4">
-              <button type="button" onClick={onCancel} className="flex-1 py-4 bg-white/5 text-white font-bold uppercase tracking-widest text-xs rounded-2xl hover:bg-white/10">Abbrechen</button>
-              <button type="submit" className="flex-[2] py-4 bg-brand-accent text-black font-bold uppercase tracking-widest text-xs rounded-2xl hover:bg-white shadow-xl">Speichern</button>
-           </div>
-        </form>
-      </div>
-    </div>
-  );
-};
 
-const ArtistEditor = ({ artist, onSave, onCancel }: { artist: Partial<Artist>, onSave: (a: any) => void, onCancel: () => void }) => {
-  const [formData, setFormData] = useState<Partial<Artist>>({
-     name: '', role: '', bio: '', image: '', ...artist
-  });
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSave({ ...formData, id: formData.id || Date.now().toString() });
-  };
-
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-      <div className="bg-brand-gray border border-white/10 rounded-[40px] w-full max-w-lg shadow-3xl">
-        <div className="p-8 border-b border-white/5 flex justify-between items-center">
-           <h3 className="text-2xl font-black text-white italic uppercase tracking-tighter">{artist.id ? 'Artist Bearbeiten' : 'Neuer Artist'}</h3>
-           <button onClick={onCancel} className="p-2 hover:bg-white/10 rounded-full transition-colors"><X size={24} className="text-gray-400" /></button>
-        </div>
-        <form onSubmit={handleSubmit} className="p-8 space-y-6">
-           <FileDropZone label="Profilbild" accept="image/*" folder="/Uploads/artists" initialUrl={formData.image || ''} icon={UserPlus} onFileUploaded={(url) => setFormData({...formData, image: url})} />
-           <div className="space-y-2">
-              <label className="text-[10px] uppercase font-black tracking-widest text-gray-500">Name</label>
-              <input required value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
-           </div>
-           <div className="space-y-2">
-              <label className="text-[10px] uppercase font-black tracking-widest text-gray-500">Rolle</label>
-              <input required value={formData.role} onChange={e => setFormData({...formData, role: e.target.value})} className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
-           </div>
-           <div className="space-y-2">
-              <label className="text-[10px] uppercase font-black tracking-widest text-gray-500">Bio</label>
-              <textarea rows={3} value={formData.bio} onChange={e => setFormData({...formData, bio: e.target.value})} className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 text-white focus:border-brand-accent outline-none resize-none" />
-           </div>
            <div className="pt-6 flex gap-4">
               <button type="button" onClick={onCancel} className="flex-1 py-4 bg-white/5 text-white font-bold uppercase tracking-widest text-xs rounded-2xl hover:bg-white/10">Abbrechen</button>
               <button type="submit" className="flex-[2] py-4 bg-brand-accent text-black font-bold uppercase tracking-widest text-xs rounded-2xl hover:bg-white shadow-xl">Speichern</button>
@@ -814,121 +841,149 @@ const ArtistEditor = ({ artist, onSave, onCancel }: { artist: Partial<Artist>, o
 };
 
 // --- ADMIN DASHBOARD ---
-const AdminDashboard = ({ episodes, artists, seo, onLogout, onUpdateEpisodes, onUpdateArtists, onUpdateSeo }: { episodes: Episode[], artists: Artist[], seo: SeoSettings, onLogout: () => void, onUpdateEpisodes: (eps: Episode[]) => void, onUpdateArtists: (arts: Artist[]) => void, onUpdateSeo: (s: SeoSettings) => void }) => {
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'episodes' | 'artists' | 'statistics' | 'seo' | 'rss'>('dashboard');
-  const [editingEpisode, setEditingEpisode] = useState<Episode | null>(null);
-  const [editingArtist, setEditingArtist] = useState<Artist | null>(null);
-  const [isAdding, setIsAdding] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [deleteConfirmation, setDeleteConfirmation] = useState<{ isOpen: boolean; title: string; message: string; onConfirm: () => void; }>({ isOpen: false, title: '', message: '', onConfirm: () => {}, });
+const AdminDashboard = ({ 
+  episodes, artists, seo, onUpdateEpisodes, onUpdateArtists, onUpdateSeo, onLogout 
+}: { 
+  episodes: Episode[], artists: Artist[], seo: SeoSettings, 
+  onUpdateEpisodes: (e: Episode[]) => void, onUpdateArtists: (a: Artist[]) => void, onUpdateSeo: (s: SeoSettings) => void, onLogout: () => void 
+}) => {
+  const [activeTab, setActiveTab] = useState<'episodes' | 'artists' | 'seo'>('episodes');
+  const [editingEpisode, setEditingEpisode] = useState<Partial<Episode> | null>(null);
 
-  const totalPlays = useMemo(() => episodes.reduce((acc, ep) => acc + (ep.playCount || 0), 0), [episodes]);
-
-  const handleSaveEpisode = async (updatedEp: Episode) => {
-    setIsSaving(true);
-    const newEpisodes = await api.saveEpisode(updatedEp, isAdding);
-    onUpdateEpisodes(newEpisodes);
+  const handleSaveEpisode = async (ep: Episode) => {
+    const isNew = !episodes.find(e => e.id === ep.id);
+    const updated = await api.saveEpisode(ep, isNew);
+    onUpdateEpisodes(updated);
     setEditingEpisode(null);
-    setIsAdding(false);
-    setIsSaving(false);
   };
 
-  const handleSaveArtist = async (updatedArt: Artist) => {
-    setIsSaving(true);
-    const newArtists = await api.saveArtist(updatedArt, isAdding);
-    onUpdateArtists(newArtists);
-    setEditingArtist(null);
-    setIsAdding(false);
-    setIsSaving(false);
+  const handleDeleteEpisode = async (id: string) => {
+    if (confirm('Wirklich löschen?')) {
+      const updated = await api.deleteEpisode(id);
+      onUpdateEpisodes(updated);
+    }
   };
 
   const handleSaveSeo = async (s: SeoSettings) => {
-    setIsSaving(true);
-    const updatedSeo = await api.saveSeo(s);
-    onUpdateSeo(updatedSeo);
-    setIsSaving(false);
-  };
-
-  const handleDeleteEpisode = (id: string, title: string) => {
-    setDeleteConfirmation({ isOpen: true, title: "Episode löschen", message: `Bist du sicher, dass du "${title}" unwiderruflich löschen möchtest?`, onConfirm: async () => { setIsSaving(true); const updated = await api.deleteEpisode(id); onUpdateEpisodes(updated); setDeleteConfirmation(prev => ({ ...prev, isOpen: false })); setIsSaving(false); } });
-  };
-
-  const handleDeleteArtist = (id: string, name: string) => {
-    setDeleteConfirmation({ isOpen: true, title: "Artist löschen", message: `Bist du sicher, dass du "${name}" aus dem System entfernen möchtest?`, onConfirm: async () => { setIsSaving(true); const updated = await api.deleteArtist(id); onUpdateArtists(updated); setDeleteConfirmation(prev => ({ ...prev, isOpen: false })); setIsSaving(false); } });
+    const updated = await api.saveSeo(s);
+    onUpdateSeo(updated);
+    alert('SEO Einstellungen gespeichert!');
   };
 
   return (
-    <div className="min-h-screen bg-brand-dark flex flex-col md:flex-row relative">
-      {isSaving && <div className="absolute inset-0 z-[200] bg-black/60 backdrop-blur-sm flex items-center justify-center"><div className="bg-brand-gray border border-white/10 p-8 rounded-[30px] shadow-3xl flex flex-col items-center"><Loader2 className="animate-spin text-brand-accent mb-4" size={40} /><p className="text-white font-black uppercase tracking-widest text-xs">Datenbank wird aktualisiert...</p></div></div>}
-      <div className="w-full md:w-64 bg-brand-gray border-r border-white/5 p-8 flex flex-col">
-         <div className="text-2xl font-black italic text-white tracking-tighter mb-12">SOUND<span className="text-brand-accent">4</span>FRIENDS</div>
-         <nav className="space-y-4 flex-1">
-           <Link to="/" className="w-full text-left p-4 rounded-2xl font-black flex items-center transition-all text-gray-400 hover:text-white hover:bg-white/5 mb-6 border border-white/5"><ArrowLeft size={18} className="mr-3" /> Zur Website</Link>
-           <button onClick={() => setActiveTab('dashboard')} className={`w-full text-left p-4 rounded-2xl font-black flex items-center transition-all ${activeTab === 'dashboard' ? 'bg-brand-accent text-black shadow-lg' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}><LayoutDashboard size={18} className="mr-3" /> Dashboard</button>
-           <button onClick={() => setActiveTab('episodes')} className={`w-full text-left p-4 rounded-2xl font-black flex items-center transition-all ${activeTab === 'episodes' ? 'bg-brand-accent text-black shadow-lg' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}><Mic2 size={18} className="mr-3" /> Episoden</button>
-           <button onClick={() => setActiveTab('artists')} className={`w-full text-left p-4 rounded-2xl font-black flex items-center transition-all ${activeTab === 'artists' ? 'bg-brand-accent text-black shadow-lg' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}><Users size={18} className="mr-3" /> Artists</button>
-           <button onClick={() => setActiveTab('statistics')} className={`w-full text-left p-4 rounded-2xl font-black flex items-center transition-all ${activeTab === 'statistics' ? 'bg-brand-accent text-black shadow-lg' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}><BarChart3 size={18} className="mr-3" /> Statistiken</button>
-           <button onClick={() => setActiveTab('seo')} className={`w-full text-left p-4 rounded-2xl font-black flex items-center transition-all ${activeTab === 'seo' ? 'bg-brand-accent text-black shadow-lg' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}><Globe size={18} className="mr-3" /> SEO & Social</button>
-           <button onClick={() => setActiveTab('rss')} className={`w-full text-left p-4 rounded-2xl font-black flex items-center transition-all ${activeTab === 'rss' ? 'bg-brand-accent text-black shadow-lg' : 'text-gray-400 hover:text-white hover:bg-white/5'}`}><Rss size={18} className="mr-3" /> RSS Vorschau</button>
-         </nav>
-         <button onClick={onLogout} className="mt-8 p-4 text-red-500 font-black uppercase tracking-widest text-[10px] flex items-center hover:text-red-400 transition-colors border border-red-500/10 rounded-2xl"><LogOut size={16} className="mr-3" /> Logout</button>
+    <div className="pt-32 pb-24 px-4 min-h-screen bg-brand-dark">
+      <div className="max-w-7xl mx-auto">
+        <div className="flex justify-between items-center mb-10">
+          <h1 className="text-4xl font-black text-white italic uppercase tracking-tighter">Admin Dashboard</h1>
+          <button onClick={onLogout} className="flex items-center gap-2 text-red-500 hover:text-red-400 font-bold uppercase text-sm"><LogOut size={16}/> Logout</button>
+        </div>
+
+        <div className="flex gap-4 mb-10 overflow-x-auto pb-2">
+           {[
+             { id: 'episodes', label: 'Episoden', icon: Music },
+             { id: 'artists', label: 'Artists', icon: Users },
+             { id: 'seo', label: 'SEO & Metadaten', icon: Globe }
+           ].map(tab => (
+             <button 
+               key={tab.id} 
+               onClick={() => setActiveTab(tab.id as any)}
+               className={`flex items-center gap-2 px-6 py-3 rounded-full font-bold uppercase tracking-widest text-sm transition-all whitespace-nowrap ${activeTab === tab.id ? 'bg-brand-accent text-black' : 'bg-white/5 text-gray-400 hover:text-white'}`}
+             >
+               <tab.icon size={16} /> {tab.label}
+             </button>
+           ))}
+        </div>
+
+        {activeTab === 'episodes' && (
+          <div className="space-y-6">
+             <div className="flex justify-between items-center bg-brand-card p-6 rounded-3xl border border-white/5">
+                <div>
+                   <h2 className="text-2xl font-black text-white italic uppercase">Alle Episoden</h2>
+                   <p className="text-gray-400 text-sm">{episodes.length} Veröffentlicht</p>
+                </div>
+                <button onClick={() => setEditingEpisode({})} className="bg-brand-accent text-black px-6 py-3 rounded-xl font-bold uppercase tracking-widest text-xs hover:bg-white transition-all flex items-center gap-2"><Play size={14}/> Neue Episode</button>
+             </div>
+             
+             <div className="grid gap-4">
+               {episodes.map(ep => (
+                 <div key={ep.id} className="bg-brand-card p-4 rounded-2xl border border-white/5 flex items-center gap-4 hover:border-white/10 transition-all group">
+                    <img src={ep.imageUrl} className="w-16 h-16 rounded-xl object-cover" />
+                    <div className="flex-1 min-w-0">
+                       <div className="text-brand-accent text-[10px] font-black uppercase tracking-widest">{ep.date}</div>
+                       <h3 className="text-white font-bold truncate">{ep.title}</h3>
+                       <div className="flex items-center gap-4 text-xs text-gray-500 mt-1">
+                          <span className="flex items-center gap-1"><Clock size={12}/> {ep.duration}</span>
+                          <span className="flex items-center gap-1"><Activity size={12}/> {ep.playCount} Plays</span>
+                       </div>
+                    </div>
+                    <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                       <button onClick={() => setEditingEpisode(ep)} className="p-2 bg-white/5 hover:bg-brand-accent hover:text-black rounded-lg text-gray-400 transition-colors"><Edit size={16}/></button>
+                       <button onClick={() => handleDeleteEpisode(ep.id)} className="p-2 bg-white/5 hover:bg-red-500 hover:text-white rounded-lg text-gray-400 transition-colors"><Trash2 size={16}/></button>
+                    </div>
+                 </div>
+               ))}
+             </div>
+          </div>
+        )}
+
+        {activeTab === 'artists' && (
+           <div className="text-center py-20 text-gray-500">
+             <Users size={48} className="mx-auto mb-4 opacity-20"/>
+             <p>Artist Management Coming Soon...</p>
+           </div>
+        )}
+
+        {activeTab === 'seo' && (
+           <SeoDashboard seo={seo} onUpdateSeo={onUpdateSeo} onSave={handleSaveSeo} />
+        )}
       </div>
-      <div className="flex-1 p-6 md:p-12 overflow-y-auto">
-         <div className="flex justify-between items-center mb-12">
-            <div><h1 className="text-4xl md:text-5xl font-black text-white italic uppercase tracking-tighter mb-2">{activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}</h1><p className="text-gray-500 text-sm font-bold uppercase tracking-widest">Database persistence active.</p></div>
-            <div className="flex gap-4">
-              {activeTab === 'episodes' && <button onClick={() => { setEditingEpisode({} as Episode); setIsAdding(true); }} className="px-8 py-4 bg-brand-accent text-black font-black rounded-2xl text-xs uppercase tracking-widest">+ Neue Folge</button>}
-              {activeTab === 'artists' && <button onClick={() => { setEditingArtist({} as Artist); setIsAdding(true); }} className="px-8 py-4 bg-brand-accent text-black font-black rounded-2xl text-xs uppercase tracking-widest">+ Artist</button>}
-            </div>
-         </div>
-         {activeTab === 'dashboard' && <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-16"><div className="bg-brand-gray p-8 rounded-[30px] border border-white/5 shadow-xl relative overflow-hidden"><div className="text-gray-500 text-[10px] font-black uppercase tracking-widest mb-2">Total Plays</div><div className="text-5xl font-black text-white tracking-tighter">{totalPlays.toLocaleString('de-DE')}</div></div><div className="bg-brand-gray p-8 rounded-[30px] border border-white/5 shadow-xl relative overflow-hidden"><div className="text-gray-500 text-[10px] font-black uppercase tracking-widest mb-2">Abonnenten</div><div className="text-5xl font-black text-brand-accent tracking-tighter">842</div></div></div>}
-         {activeTab === 'statistics' && <div className="space-y-12 animate-fade-in"><SimpleLineChart data={[240, 310, 450, 420, 580, 720, 680, 810, 950, 1100, 1050, 1200]} height={250} /><SimpleBarChart data={episodes.map(ep => ep.playCount || 0)} labels={episodes.map(ep => ep.title.slice(-4))} height={250} /></div>}
-         {activeTab === 'rss' && <div className="bg-brand-card rounded-[40px] p-8 border border-white/5 font-mono text-xs text-gray-400 overflow-auto h-[600px]"><pre>{generateRSSFeed(episodes)}</pre></div>}
-         {activeTab === 'seo' && <SeoDashboard seo={seo} onUpdateSeo={onUpdateSeo} onSave={handleSaveSeo} />}
-         {(activeTab === 'dashboard' || activeTab === 'episodes') && <div className="bg-brand-gray rounded-[30px] border border-white/5 shadow-3xl overflow-hidden mb-12"><div className="grid grid-cols-1 divide-y divide-white/5">{episodes.map(ep => (<div key={ep.id} className="p-6 flex flex-col md:flex-row justify-between items-center hover:bg-white/5 transition-all group"><div className="flex items-center w-full md:w-auto"><div className="w-16 h-16 rounded-2xl overflow-hidden mr-6 shadow-xl"><img src={ep.imageUrl} className="w-full h-full object-cover" /></div><div><div className="text-white font-black uppercase tracking-tighter text-lg mb-1">{ep.title}</div><div className="flex space-x-4 text-[10px] font-black uppercase tracking-widest text-gray-500"><span>{ep.date}</span><span className="text-brand-accent">{ep.playCount || 0} Plays</span></div></div></div><div className="flex space-x-3 mt-4 md:mt-0"><button onClick={() => { setEditingEpisode(ep); setIsAdding(false); }} className="p-4 bg-white/5 text-gray-400 hover:text-brand-accent transition-all rounded-2xl"><Edit size={18}/></button><button onClick={() => handleDeleteEpisode(ep.id, ep.title)} className="p-4 bg-white/5 text-gray-400 hover:text-red-500 transition-all rounded-2xl"><Trash2 size={18}/></button></div></div>))}</div></div>}
-         {activeTab === 'artists' && <div className="bg-brand-gray rounded-[30px] border border-white/5 shadow-3xl overflow-hidden"><div className="grid grid-cols-1 divide-y divide-white/5">{artists.map(art => (<div key={art.id} className="p-6 flex flex-col md:flex-row justify-between items-center hover:bg-white/5 transition-all group"><div className="flex items-center w-full md:w-auto"><div className="w-16 h-16 rounded-full overflow-hidden mr-6 shadow-xl border-2 border-white/5"><img src={art.image} className="w-full h-full object-cover" /></div><div><div className="text-white font-black uppercase tracking-tighter text-lg mb-1">{art.name}</div><div className="text-[10px] font-black uppercase tracking-widest text-brand-accent">{art.role}</div></div></div><div className="flex space-x-3 mt-4 md:mt-0"><button onClick={() => { setEditingArtist(art); setIsAdding(false); }} className="p-4 bg-white/5 text-gray-400 hover:text-brand-accent transition-all rounded-2xl"><Edit size={18}/></button><button onClick={() => handleDeleteArtist(art.id, art.name)} className="p-4 bg-white/5 text-gray-400 hover:text-red-500 transition-all rounded-2xl"><Trash2 size={18}/></button></div></div>))}</div></div>}
-      </div>
-      {(editingEpisode || (isAdding && activeTab === 'episodes')) && <EpisodeEditor episode={editingEpisode || {}} onSave={handleSaveEpisode} onCancel={() => { setEditingEpisode(null); setIsAdding(false); }} />}
-      {(editingArtist || (isAdding && activeTab === 'artists')) && <ArtistEditor artist={editingArtist || {}} onSave={handleSaveArtist} onCancel={() => { setEditingArtist(null); setIsAdding(false); }} />}
-      {deleteConfirmation.isOpen && <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"><div className="bg-brand-gray border border-white/10 rounded-[40px] w-full max-w-md shadow-3xl p-10"><div className="w-16 h-16 rounded-3xl bg-red-500/10 flex items-center justify-center text-red-500 mb-6 mx-auto"><AlertTriangle size={32} /></div><h3 className="text-2xl font-black text-white italic uppercase tracking-tighter mb-4 text-center">{deleteConfirmation.title}</h3><p className="text-gray-400 mb-10 leading-relaxed text-center text-sm">{deleteConfirmation.message}</p><div className="flex gap-4"><button onClick={() => setDeleteConfirmation(prev => ({...prev, isOpen: false}))} className="flex-1 py-4 bg-white/5 text-white font-bold uppercase tracking-widest text-[10px] rounded-2xl hover:bg-white/10">Abbrechen</button><button onClick={deleteConfirmation.onConfirm} className="flex-[2] py-4 bg-red-500 text-white font-bold uppercase tracking-widest text-[10px] rounded-2xl hover:bg-red-600 shadow-xl shadow-red-500/20">Ja, löschen</button></div></div></div>}
+
+      {editingEpisode && (
+        <EpisodeEditor 
+          episode={editingEpisode} 
+          onSave={handleSaveEpisode} 
+          onCancel={() => setEditingEpisode(null)} 
+        />
+      )}
     </div>
   );
 };
 
+// --- APP COMPONENT ---
 const App = () => {
   const [userRole, setUserRole] = useState<UserRole>(UserRole.GUEST);
   const [episodes, setEpisodes] = useState<Episode[]>([]);
   const [artists, setArtists] = useState<Artist[]>([]);
-  const [seo, setSeo] = useState<SeoSettings>({} as SeoSettings);
+  const [seo, setSeo] = useState<SeoSettings | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  
+  // Player state
   const [currentEpisode, setCurrentEpisode] = useState<Episode | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
 
-  // Initialize data
+  // Load data
   useEffect(() => {
-    const init = async () => {
+    const loadData = async () => {
       setIsLoading(true);
-      const [eps, arts, s] = await Promise.all([
-        api.getEpisodes(),
-        api.getArtists(),
-        api.getSeo()
-      ]);
-      setEpisodes(eps);
-      setArtists(arts);
-      setSeo(s);
-      setIsLoading(false);
+      try {
+        const [eps, arts, s] = await Promise.all([
+          api.getEpisodes(),
+          api.getArtists(),
+          api.getSeo()
+        ]);
+        setEpisodes(eps);
+        setArtists(arts);
+        setSeo(s);
+      } catch (e) {
+        console.error(e);
+      } finally {
+        setIsLoading(false);
+      }
     };
-    init();
+    loadData();
   }, []);
 
-  // Update SEO head tags
-  useEffect(() => {
-    if (seo.title) document.title = seo.title;
-  }, [seo]);
-
-  const handleLogin = () => setUserRole(UserRole.ADMIN);
-  const handleLogout = () => setUserRole(UserRole.GUEST);
-
+  // Player handlers
   const handlePlay = (ep: Episode) => {
     if (currentEpisode?.id === ep.id) {
       setIsPlaying(!isPlaying);
@@ -937,61 +992,74 @@ const App = () => {
       setIsPlaying(true);
     }
   };
-  
+
   const handleNext = () => {
-     if (!currentEpisode) return;
-     const idx = episodes.findIndex(e => e.id === currentEpisode.id);
-     if (idx > 0) setCurrentEpisode(episodes[idx - 1]);
+    if (!currentEpisode) return;
+    const idx = episodes.findIndex(e => e.id === currentEpisode.id);
+    if (idx !== -1 && idx > 0) {
+      setCurrentEpisode(episodes[idx - 1]);
+      setIsPlaying(true);
+    }
   };
 
   const handlePrev = () => {
-     if (!currentEpisode) return;
-     const idx = episodes.findIndex(e => e.id === currentEpisode.id);
-     if (idx < episodes.length - 1) setCurrentEpisode(episodes[idx + 1]);
+    if (!currentEpisode) return;
+    const idx = episodes.findIndex(e => e.id === currentEpisode.id);
+    if (idx !== -1 && idx < episodes.length - 1) {
+      setCurrentEpisode(episodes[idx + 1]);
+      setIsPlaying(true);
+    }
   };
+
+  // SEO Update
+  useEffect(() => {
+    if (seo) {
+      document.title = seo.title;
+    }
+  }, [seo]);
+
+  const handleLogin = () => setUserRole(UserRole.ADMIN);
+  const handleLogout = () => setUserRole(UserRole.GUEST);
 
   return (
     <HashRouter>
-      <Routes>
-        <Route path="/admin/*" element={
-           userRole === UserRole.ADMIN ? (
+      <div className="font-sans text-gray-200 antialiased selection:bg-brand-accent selection:text-black bg-brand-dark min-h-screen">
+        <Navbar userRole={userRole} />
+
+        <Routes>
+          <Route path="/" element={<HomePage episodes={episodes} onPlay={handlePlay} isLoading={isLoading} />} />
+          <Route path="/artists" element={<ArtistsPage artists={artists} />} />
+          <Route path="/faq" element={<FaqPage />} />
+          <Route path="/kontakt" element={<ContactPage />} />
+          
+          <Route path="/impressum" element={<SimplePage title="Impressum" content={<p>Angaben gemäß § 5 TMG...<br/>Sound4Friends<br/>Musterstraße 1<br/>12345 Berlin</p>} />} />
+          <Route path="/datenschutz" element={<SimplePage title="Datenschutz" content={<p>Datenschutzerklärung...<br/>Wir nehmen den Schutz Ihrer Daten ernst.</p>} />} />
+
+          {/* Admin Routes */}
+          <Route path="/admin" element={userRole === UserRole.ADMIN ? <Navigate to="/admin/dashboard" /> : <AdminLogin onLogin={handleLogin} />} />
+          <Route path="/admin/dashboard" element={userRole === UserRole.ADMIN ? (
              <AdminDashboard 
                 episodes={episodes} 
                 artists={artists} 
-                seo={seo}
-                onLogout={handleLogout} 
+                seo={seo!} 
                 onUpdateEpisodes={setEpisodes}
                 onUpdateArtists={setArtists}
                 onUpdateSeo={setSeo}
+                onLogout={handleLogout}
              />
-           ) : (
-             <AdminLogin onLogin={handleLogin} />
-           )
-        } />
-        
-        <Route path="*" element={
-          <div className="bg-brand-dark min-h-screen text-white font-sans selection:bg-brand-accent selection:text-black">
-            <Navbar userRole={userRole} />
-            <Routes>
-              <Route path="/" element={<HomePage episodes={episodes} onPlay={handlePlay} isLoading={isLoading} />} />
-              <Route path="/artists" element={<ArtistsPage artists={artists} />} />
-              <Route path="/faq" element={<FaqPage />} />
-              <Route path="/kontakt" element={<ContactPage />} />
-              <Route path="/impressum" element={<SimplePage title="Impressum" content={<p>Impressum content placeholder...</p>} />} />
-              <Route path="/datenschutz" element={<SimplePage title="Datenschutz" content={<p>Datenschutz content placeholder...</p>} />} />
-            </Routes>
-            <Footer />
-            <PlayerBar 
-              currentEpisode={currentEpisode} 
-              isPlaying={isPlaying} 
-              onPlayPause={() => setIsPlaying(!isPlaying)} 
-              onClose={() => { setIsPlaying(false); setCurrentEpisode(null); }}
-              onNext={handleNext}
-              onPrevious={handlePrev}
-            />
-          </div>
-        } />
-      </Routes>
+          ) : <Navigate to="/admin" />} />
+        </Routes>
+
+        <Footer />
+        <PlayerBar 
+          currentEpisode={currentEpisode} 
+          isPlaying={isPlaying} 
+          onPlayPause={() => setIsPlaying(!isPlaying)} 
+          onClose={() => { setIsPlaying(false); setCurrentEpisode(null); }}
+          onNext={handleNext}
+          onPrevious={handlePrev}
+        />
+      </div>
     </HashRouter>
   );
 };

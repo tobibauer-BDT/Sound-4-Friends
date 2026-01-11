@@ -21,7 +21,12 @@ export const INITIAL_EPISODES: Episode[] = [
     imageUrl: IMAGES.HERO_1,
     date: "2023-10-15",
     duration: "58:20",
-    playCount: 4521
+    playCount: 4521,
+    season: 2023,
+    episodeNumber: 28,
+    episodeType: 'full',
+    explicit: false,
+    author: "Sound4Friends Crew"
   },
   {
     id: "ep-027",
@@ -31,7 +36,12 @@ export const INITIAL_EPISODES: Episode[] = [
     imageUrl: IMAGES.HERO_2,
     date: "2023-09-01",
     duration: "62:10",
-    playCount: 3210
+    playCount: 3210,
+    season: 2023,
+    episodeNumber: 27,
+    episodeType: 'full',
+    explicit: false,
+    author: "DJ Alex"
   },
   {
     id: "ep-026",
@@ -41,7 +51,12 @@ export const INITIAL_EPISODES: Episode[] = [
     imageUrl: IMAGES.ARTISTS_BOTH,
     date: "2023-08-15",
     duration: "55:00",
-    playCount: 2845
+    playCount: 2845,
+    season: 2023,
+    episodeNumber: 26,
+    episodeType: 'bonus',
+    explicit: false,
+    author: "Sound4Friends feat. Guest"
   }
 ];
 
