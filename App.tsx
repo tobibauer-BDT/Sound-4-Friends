@@ -46,6 +46,7 @@ const callN8n = async (action: string, payload: any = {}) => {
   } catch (error) {
     console.error(`Network or CORS error in action '${action}':`, error);
     console.warn("Tipp: Überprüfe, ob der n8n Workflow aktiv ist (Produktions-URL verwenden), und ob die CORS-Einstellungen im 'Respond to Webhook'-Node korrekt sind (`Access-Control-Allow-Origin: *`).");
+    // Return null to allow fallback to localStorage
     return null;
   }
 };
@@ -53,41 +54,76 @@ const callN8n = async (action: string, payload: any = {}) => {
 const api = {
   getEpisodes: async (): Promise<Episode[]> => {
     const data = await callN8n('get_episodes');
-    return Array.isArray(data) ? data : INITIAL_EPISODES; 
+    if (Array.isArray(data)) {
+      localStorage.setItem('s4f-episodes', JSON.stringify(data));
+      return data;
+    }
+    const localData = localStorage.getItem('s4f-episodes');
+    return localData ? JSON.parse(localData) : INITIAL_EPISODES;
   },
 
   saveEpisode: async (episode: Episode, isNew: boolean): Promise<Episode[]> => {
-    await callN8n('save_episode', { episode, isNew });
-    return await api.getEpisodes();
+    const localEpisodes = await api.getEpisodes();
+    const updatedEpisodes = isNew
+      ? [{ ...episode, id: episode.id || Date.now().toString() }, ...localEpisodes]
+      : localEpisodes.map(e => e.id === episode.id ? episode : e);
+    
+    localStorage.setItem('s4f-episodes', JSON.stringify(updatedEpisodes));
+    callN8n('save_episode', { episode, isNew }).catch(err => console.error("Sync failed for saveEpisode:", err));
+    return updatedEpisodes;
   },
 
   deleteEpisode: async (id: string): Promise<Episode[]> => {
-    await callN8n('delete_episode', { id });
-    return await api.getEpisodes();
+    const localEpisodes = await api.getEpisodes();
+    const updatedEpisodes = localEpisodes.filter(e => e.id !== id);
+    localStorage.setItem('s4f-episodes', JSON.stringify(updatedEpisodes));
+    callN8n('delete_episode', { id }).catch(err => console.error("Sync failed for deleteEpisode:", err));
+    return updatedEpisodes;
   },
 
   getArtists: async (): Promise<Artist[]> => {
     const data = await callN8n('get_artists');
-    return Array.isArray(data) ? data : INITIAL_ARTISTS;
+    if (Array.isArray(data)) {
+      localStorage.setItem('s4f-artists', JSON.stringify(data));
+      return data;
+    }
+    const localData = localStorage.getItem('s4f-artists');
+    return localData ? JSON.parse(localData) : INITIAL_ARTISTS;
   },
 
   saveArtist: async (artist: Artist, isNew: boolean): Promise<Artist[]> => {
-    await callN8n('save_artist', { artist, isNew });
-    return await api.getArtists();
+    const localArtists = await api.getArtists();
+    const updatedArtists = isNew
+      ? [{ ...artist, id: artist.id || Date.now().toString() }, ...localArtists]
+      : localArtists.map(a => a.id === artist.id ? artist : a);
+    
+    localStorage.setItem('s4f-artists', JSON.stringify(updatedArtists));
+    callN8n('save_artist', { artist, isNew }).catch(err => console.error("Sync failed for saveArtist:", err));
+    return updatedArtists;
   },
 
   deleteArtist: async (id: string): Promise<Artist[]> => {
-    await callN8n('delete_artist', { id });
-    return await api.getArtists();
+    const localArtists = await api.getArtists();
+    const updatedArtists = localArtists.filter(a => a.id !== id);
+    localStorage.setItem('s4f-artists', JSON.stringify(updatedArtists));
+    callN8n('delete_artist', { id }).catch(err => console.error("Sync failed for deleteArtist:", err));
+    return updatedArtists;
   },
 
   getSeo: async (): Promise<SeoSettings> => {
     const data = await callN8n('get_seo');
-    // n8n returns an array with one settings object: [{...}] or []
     const settings = Array.isArray(data) && data.length > 0 ? data[0] : null;
+    if (settings && settings.title) {
+      localStorage.setItem('s4f-seo', JSON.stringify(settings));
+      return settings;
+    }
+    
+    const localData = localStorage.getItem('s4f-seo');
+    if (localData) {
+      return JSON.parse(localData);
+    }
 
-    // Fallback falls Datenbank leer oder Fehler
-    return settings && settings.title ? settings : {
+    return {
       title: 'Sound4Friends – Der Podcast',
       description: 'Der Podcast für elektronische Musik. Jeden Monat neu, direkt aus dem Club in deine Ohren.',
       keywords: 'Podcast, Techno, House, Berlin, Nightlife',
@@ -100,7 +136,8 @@ const api = {
   },
 
   saveSeo: async (settings: SeoSettings): Promise<SeoSettings> => {
-    await callN8n('save_seo', { settings });
+    localStorage.setItem('s4f-seo', JSON.stringify(settings));
+    callN8n('save_seo', { settings }).catch(err => console.error("Sync failed for saveSeo:", err));
     return settings;
   },
 
@@ -1188,7 +1225,11 @@ const App = () => {
         setArtists(arts);
         setSeo(s);
       } catch (e) {
-        console.error(e);
+        console.error("Failed to load initial data, will rely on local/fallback.", e);
+        // Fallback to local data is handled within the api calls themselves
+        setEpisodes(await api.getEpisodes());
+        setArtists(await api.getArtists());
+        setSeo(await api.getSeo());
       } finally {
         setIsLoading(false);
       }
@@ -1252,11 +1293,11 @@ const App = () => {
 
           {/* Admin Routes */}
           <Route path="/admin" element={userRole === UserRole.ADMIN ? <Navigate to="/admin/dashboard" /> : <AdminLogin onLogin={handleLogin} />} />
-          <Route path="/admin/dashboard" element={userRole === UserRole.ADMIN ? (
+          <Route path="/admin/dashboard" element={userRole === UserRole.ADMIN && seo ? (
              <AdminDashboard 
                 episodes={episodes} 
                 artists={artists} 
-                seo={seo!} 
+                seo={seo} 
                 onUpdateEpisodes={setEpisodes}
                 onUpdateArtists={setArtists}
                 onUpdateSeo={setSeo}
