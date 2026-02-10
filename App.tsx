@@ -659,7 +659,7 @@ const SeoField = ({ label, name, value, onChange, onAiClick, isLoading, type = '
 );
 
 // --- SEO MANAGEMENT COMPONENT ---
-const SeoDashboard = ({ seo, onUpdateSeo, onSave }: { seo: SeoSettings, onUpdateSeo: (s: SeoSettings) => void, onSave: (s: SeoSettings) => void }) => {
+const SeoDashboard = ({ seo, onUpdateSeo, onSave, showToast }: { seo: SeoSettings, onUpdateSeo: (s: SeoSettings) => void, onSave: (s: SeoSettings) => void, showToast: (message: string) => void }) => {
   const [aiLoadingField, setAiLoadingField] = useState<string | null>(null);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -672,6 +672,7 @@ const SeoDashboard = ({ seo, onUpdateSeo, onSave }: { seo: SeoSettings, onUpdate
     const newValue = await api.generateAiSeo(field, currentValue);
     onUpdateSeo({ ...seo, [field]: newValue });
     setAiLoadingField(null);
+    showToast('AI Vorschlag angewendet!');
   };
 
   return (
@@ -1018,6 +1019,27 @@ const StatsDashboard = ({ episodes }: { episodes: Episode[] }) => {
   );
 };
 
+// --- TOAST NOTIFICATION ---
+const Toast = ({ message, show, onDismiss }: { message: string, show: boolean, onDismiss: () => void }) => {
+  useEffect(() => {
+    if (show) {
+      const timer = setTimeout(() => {
+        onDismiss();
+      }, 3000); // Hide after 3 seconds
+      return () => clearTimeout(timer);
+    }
+  }, [show, onDismiss]);
+
+  return (
+    <div className={`fixed top-28 left-1/2 -translate-x-1/2 z-[200] px-6 py-3 rounded-full bg-green-500 text-white font-bold text-sm shadow-2xl transition-all duration-300 ${show ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-10 pointer-events-none'}`}>
+      <div className="flex items-center gap-2">
+        <CheckCircle size={16} />
+        <span>{message}</span>
+      </div>
+    </div>
+  );
+};
+
 // --- ADMIN DASHBOARD ---
 const AdminDashboard = ({ 
   episodes, artists, seo, onUpdateEpisodes, onUpdateArtists, onUpdateSeo, onLogout 
@@ -1028,6 +1050,11 @@ const AdminDashboard = ({
   const [activeTab, setActiveTab] = useState<'episodes' | 'artists' | 'seo' | 'stats'>('episodes');
   const [editingEpisode, setEditingEpisode] = useState<Partial<Episode> | null>(null);
   const [editingArtist, setEditingArtist] = useState<Partial<Artist> | null>(null);
+  const [toast, setToast] = useState({ show: false, message: '' });
+
+  const showToast = (message: string) => {
+    setToast({ show: true, message });
+  };
 
   const handleSaveEpisode = async (ep: Episode) => {
     const isNew = !episodes.find(e => e.id === ep.id);
@@ -1060,11 +1087,12 @@ const AdminDashboard = ({
   const handleSaveSeo = async (s: SeoSettings) => {
     const updated = await api.saveSeo(s);
     onUpdateSeo(updated);
-    alert('SEO Einstellungen gespeichert!');
+    showToast('SEO Einstellungen gespeichert!');
   };
 
   return (
     <div className="pt-32 pb-24 px-4 min-h-screen bg-brand-dark">
+      <Toast message={toast.message} show={toast.show} onDismiss={() => setToast({ show: false, message: '' })} />
       <div className="max-w-7xl mx-auto">
         <div className="flex justify-between items-center mb-10">
           <h1 className="text-4xl font-black text-white italic uppercase tracking-tighter">Admin Dashboard</h1>
@@ -1149,7 +1177,7 @@ const AdminDashboard = ({
         )}
 
         {activeTab === 'seo' && (
-           <SeoDashboard seo={seo} onUpdateSeo={onUpdateSeo} onSave={handleSaveSeo} />
+           <SeoDashboard seo={seo} onUpdateSeo={onUpdateSeo} onSave={handleSaveSeo} showToast={showToast} />
         )}
 
         {activeTab === 'stats' && (
