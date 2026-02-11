@@ -459,7 +459,7 @@ const HomePage = ({ episodes, onPlay, isLoading }: { episodes: Episode[], onPlay
          </div>
          <div className="relative z-10 text-center px-4 max-w-4xl animate-fade-in-up">
             <span className="text-brand-accent font-black tracking-[0.4em] text-xs mb-6 block uppercase">Sound4Friends Podcast</span>
-            <h1 className="text-6xl md:text-8xl font-black text-white italic tracking-tighter mb-8">DEEP <span className="text-brand-accent">HOUSE</span> VIBES</h1>
+            <h1 className="text-6xl md:text-8xl font-black text-white italic tracking-tighter mb-8">DEEP <span className="text-brand-accent">TECHNO</span> VIBES</h1>
             <p className="text-gray-400 text-lg md:text-xl font-light mb-10 max-w-2xl mx-auto">Tauche ein in die Welt der elektronischen Musik. Jeden Monat neu, direkt aus dem Studio in deine Ohren.</p>
             <div className="flex wrap justify-center gap-4">
                <button onClick={() => episodes.length && onPlay(episodes[0])} className="px-10 py-4 bg-brand-accent text-black font-black uppercase tracking-widest hover:bg-white transition-all rounded-full shadow-xl">Jetzt Hören</button>

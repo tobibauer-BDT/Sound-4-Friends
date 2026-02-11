@@ -48,7 +48,7 @@ export const INITIAL_EPISODES: Episode[] = [
     title: "Sound4Friends Podcast #026",
     description: "Special Guest Mix: Deep Dive in die elektronische Musikszene.",
     audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3",
-    imageUrl: IMAGES.ARTISTS_BOTH,
+    imageUrl: "https://s4f.bauer-dt.de//upload/images/sound_4_friends_main.jpg",
     date: "2023-08-15",
     duration: "55:00",
     playCount: 2845,
