@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { HashRouter, Routes, Route, Link, useLocation, Navigate } from 'react-router-dom';
+import { HashRouter, Routes, Route, Link, useLocation, Navigate, useParams } from 'react-router-dom';
 import { 
   Play, Pause, Menu, X, Instagram, Music, Rss, Mic2, 
   Mail, CheckCircle, Trash2, LogOut, LayoutDashboard, Copy, 
@@ -11,13 +11,13 @@ import {
   FileCode, Terminal, ChevronRight, UploadCloud, FileAudio, FileWarning,
   UserPlus, UserCog, Camera, BarChart, TrendingUp, CalendarDays, Activity,
   Globe, Search, Info, AlertTriangle, ShieldCheck, RefreshCw, Sparkles,
-  Link as LinkIcon, Facebook, Twitter, MessageCircle, Send, Radio
+  Link as LinkIcon, Facebook, Twitter, MessageCircle, Send, Radio, Wand2
 } from 'lucide-react';
+import * as mm from 'music-metadata-browser';
 import { Episode, Artist, FaqItem, UserRole, SeoSettings } from './types';
 import { INITIAL_EPISODES, ARTISTS as INITIAL_ARTISTS, FAQS, IMAGES } from './constants';
 
 // --- CONFIGURATION ---
-// HINWEIS: Dies muss die PRODUKTIONS-URL deines n8n Webhooks sein, nicht die Test-URL.
 const N8N_API_URL = "https://n8n-bauerdt.duckdns.org/webhook/sound4friends-api";
 
 // Helper function for n8n calls
@@ -25,7 +25,7 @@ const callN8n = async (action: string, payload: any = {}) => {
   try {
     const response = await fetch(N8N_API_URL, {
       method: 'POST',
-      mode: 'cors', // Explicitly set CORS mode
+      mode: 'cors',
       headers: {
         'Content-Type': 'application/json',
       },
@@ -39,14 +39,12 @@ const callN8n = async (action: string, payload: any = {}) => {
     }
     
     const text = await response.text();
-    if (!text) return null; // Handle empty success responses
+    if (!text) return null;
     
     return JSON.parse(text);
 
   } catch (error) {
     console.error(`Network or CORS error in action '${action}':`, error);
-    console.warn("Tipp: Überprüfe, ob der n8n Workflow aktiv ist (Produktions-URL verwenden), und ob die CORS-Einstellungen im 'Respond to Webhook'-Node korrekt sind (`Access-Control-Allow-Origin: *`).");
-    // Return null to allow fallback to localStorage
     return null;
   }
 };
@@ -144,6 +142,22 @@ const api = {
   generateAiSeo: async (field: string, currentContent: string): Promise<string> => {
     const data = await callN8n('generate_ai_seo', { field, content: currentContent });
     return data?.result || currentContent;
+  },
+
+  saveRss: async (rssContent: string): Promise<boolean> => {
+    try {
+      const response = await fetch('/api/save-rss', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ rssContent }),
+      });
+      return response.ok;
+    } catch (error) {
+      console.error("Error calling save-rss API:", error);
+      return false;
+    }
   }
 };
 
@@ -153,105 +167,6 @@ const formatTime = (seconds: number) => {
   const mins = Math.floor(seconds / 60);
   const secs = Math.floor(seconds % 60);
   return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-};
-
-const generateRSSFeed = (episodes: Episode[]) => {
-  const baseUrl = window.location.origin;
-  const items = episodes.map(ep => `
-    <item>
-      <title><![CDATA[${ep.title}]]></title>
-      <description><![CDATA[${ep.description}]]></description>
-      <itunes:summary><![CDATA[${ep.description}]]></itunes:summary>
-      <pubDate>${new Date(ep.date).toUTCString()}</pubDate>
-      <enclosure url="${ep.audioUrl}" length="0" type="audio/mpeg"/>
-      <itunes:duration>${ep.duration}</itunes:duration>
-      <itunes:image href="${ep.imageUrl}"/>
-      ${ep.season ? `<itunes:season>${ep.season}</itunes:season>` : ''}
-      ${ep.episodeNumber ? `<itunes:episode>${ep.episodeNumber}</itunes:episode>` : ''}
-      <itunes:episodeType>${ep.episodeType || 'full'}</itunes:episodeType>
-      <itunes:explicit>${ep.explicit ? 'yes' : 'no'}</itunes:explicit>
-      <itunes:author>${ep.author || 'Sound4Friends'}</itunes:author>
-      <guid isPermaLink="false">${ep.id}</guid>
-    </item>`).join('');
-
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:content="http://purl.org/rss/1.0/modules/content/">
-  <channel>
-    <title>Sound4Friends – Der Podcast</title>
-    <description>Der Podcast für elektronische Musik. Jeden Monat neu, direkt aus dem Club in deine Ohren.</description>
-    <link>${baseUrl}</link>
-    <language>de-de</language>
-    <itunes:author>Sound4Friends</itunes:author>
-    <itunes:type>episodic</itunes:type>
-    <itunes:owner>
-      <itunes:name>Sound4Friends</itunes:name>
-      <itunes:email>info@sound4friends.de</itunes:email>
-    </itunes:owner>
-    <itunes:image href="${IMAGES.LOGO_SQUARE}"/>
-    <itunes:category text="Music">
-      <itunes:category text="Music Commentary"/>
-    </itunes:category>
-    <itunes:explicit>no</itunes:explicit>
-    ${items}
-  </channel>
-</rss>`;
-};
-
-// --- CHART COMPONENTS ---
-const SimpleBarChart = ({ data, labels, height = 200 }: { data: number[], labels: string[], height?: number }) => {
-  const max = Math.max(...data, 1);
-  return (
-    <div className="w-full flex items-end justify-between gap-2 pt-8" style={{ height }}>
-      {data.map((val, i) => (
-        <div key={i} className="flex-1 flex flex-col items-center group relative">
-          <div 
-            className="w-full bg-brand-accent/20 border-t-2 border-brand-accent rounded-t-lg transition-all duration-500 group-hover:bg-brand-accent/40"
-            style={{ height: `${(val / max) * 100}%` }}
-          >
-            <div className="absolute -top-8 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-opacity bg-brand-accent text-black text-[10px] font-black px-2 py-1 rounded">
-              {val}
-            </div>
-          </div>
-          <div className="mt-2 text-[8px] uppercase font-black text-gray-600 truncate w-full text-center">
-            {labels[i]}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-};
-
-const SimpleLineChart = ({ data, labels, height = 200 }: { data: number[], labels: string[], height?: number }) => {
-  const max = Math.max(...data, 1);
-  const points = data.map((val, i) => {
-    const x = (i / (data.length - 1)) * 100;
-    const y = 100 - (val / max) * 100;
-    return `${x},${y}`;
-  }).join(' ');
-
-  return (
-    <div className="w-full relative pt-4" style={{ height }}>
-      <svg viewBox="0 0 100 100" className="w-full h-full overflow-visible" preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="line-gradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#428CC7" stopOpacity="0.4" />
-            <stop offset="100%" stopColor="#428CC7" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <polyline fill="url(#line-gradient)" stroke="none" points={`0,100 ${points} 100,100`} />
-        <polyline fill="none" stroke="#428CC7" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" points={points} className="drop-shadow-[0_0_5px_rgba(66,140,199,0.5)]" />
-        {data.map((val, i) => {
-           const x = (i / (data.length - 1)) * 100;
-           const y = 100 - (val / max) * 100;
-           return <circle key={i} cx={x} cy={y} r="1.5" fill="#428CC7" className="animate-pulse" />;
-        })}
-      </svg>
-      <div className="absolute -bottom-6 left-0 right-0 flex justify-between text-[8px] uppercase font-black text-gray-600">
-        <span>{labels[0]}</span>
-        <span>{labels[labels.length - 1]}</span>
-      </div>
-    </div>
-  );
 };
 
 // --- COMPONENTS ---
@@ -319,7 +234,6 @@ const Footer = () => (
         <div className="col-span-1 md:col-span-2 space-y-4">
            <div className="text-3xl font-black tracking-tighter text-white italic">SOUND<span className="text-brand-accent">4</span>FRIENDS</div>
            <p className="text-gray-400 text-sm max-w-sm">Der Podcast für elektronische Musik. Jeden Monat neu, direkt aus dem Club in deine Ohren.</p>
-           <div className="flex items-center space-x-2 text-brand-accent text-sm"><Rss size={14} /><span>RSS Feed Verfügbar</span></div>
         </div>
         <div>
           <h3 className="text-white font-bold uppercase tracking-wider mb-6 text-sm">Menü</h3>
@@ -333,11 +247,9 @@ const Footer = () => (
         <div>
           <h3 className="text-white font-bold uppercase tracking-wider mb-6 text-sm">Social</h3>
           <div className="flex space-x-4">
-            <a href="#" title="X (Twitter)" className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:text-brand-accent transition-all hover:scale-110"><Twitter size={20} /></a>
-            <a href="#" title="Facebook" className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:text-brand-accent transition-all hover:scale-110"><Facebook size={20} /></a>
-            <a href="#" title="Instagram" className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:text-brand-accent transition-all hover:scale-110"><Instagram size={20} /></a>
-            <a href="#" title="WhatsApp" className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:text-brand-accent transition-all hover:scale-110"><MessageCircle size={20} /></a>
-            <a href="#" title="Telegram" className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:text-brand-accent transition-all hover:scale-110"><Send size={20} /></a>
+            <a href="#" className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:text-brand-accent transition-all hover:scale-110"><Twitter size={20} /></a>
+            <a href="#" className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:text-brand-accent transition-all hover:scale-110"><Facebook size={20} /></a>
+            <a href="#" className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400 hover:text-brand-accent transition-all hover:scale-110"><Instagram size={20} /></a>
           </div>
         </div>
       </div>
@@ -363,8 +275,6 @@ interface PlayerProps {
   onPrevious?: () => void;
 }
 
-type RepeatMode = 'off' | 'one' | 'all';
-
 const PlayerBar = ({ currentEpisode, isPlaying, onPlayPause, onClose, onNext, onPrevious }: PlayerProps) => {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [progress, setProgress] = useState(0);
@@ -372,7 +282,6 @@ const PlayerBar = ({ currentEpisode, isPlaying, onPlayPause, onClose, onNext, on
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(0.8);
   const [isMuted, setIsMuted] = useState(false);
-  const [repeatMode, setRepeatMode] = useState<RepeatMode>('off');
 
   useEffect(() => {
     if (currentEpisode && audioRef.current) {
@@ -443,13 +352,6 @@ const PlayerBar = ({ currentEpisode, isPlaying, onPlayPause, onClose, onNext, on
 
 // --- PAGES ---
 const HomePage = ({ episodes, onPlay, isLoading }: { episodes: Episode[], onPlay: (ep: Episode) => void, isLoading: boolean }) => {
-  const handleShare = (ep: Episode, e: React.MouseEvent) => {
-    e.stopPropagation();
-    const url = `${window.location.origin}/#ep-${ep.id}`;
-    if (navigator.share) navigator.share({ title: ep.title, url }).catch(console.error);
-    else { navigator.clipboard.writeText(url).then(() => alert("Link kopiert!")); }
-  };
-
   return (
     <div className="min-h-screen bg-brand-dark">
       <section className="relative h-[80vh] flex items-center justify-center overflow-hidden">
@@ -485,11 +387,13 @@ const HomePage = ({ episodes, onPlay, isLoading }: { episodes: Episode[], onPlay
                 </div>
                 <div className="p-8">
                    <div className="text-brand-accent text-[10px] font-black uppercase tracking-[0.2em] mb-3">{ep.date}</div>
-                   <h3 className="text-xl font-bold text-white mb-4 line-clamp-1">{ep.title}</h3>
+                   <Link to={`/episode/${ep.id}`} className="block group/title">
+                     <h3 className="text-xl font-bold text-white mb-4 line-clamp-1 group-hover/title:text-brand-accent transition-colors">{ep.title}</h3>
+                   </Link>
                    <p className="text-gray-500 text-sm line-clamp-2 mb-8">{ep.description}</p>
                    <div className="flex gap-3">
-                     <button onClick={() => onPlay(ep)} className="flex-1 py-4 bg-white/5 border border-white/10 text-white font-bold uppercase tracking-widest text-xs rounded-xl hover:bg-white hover:text-black transition-all">Abspielen</button>
-                     <button onClick={(e) => handleShare(ep, e)} className="px-6 py-4 border border-white/10 text-white font-bold rounded-xl hover:bg-brand-accent hover:text-black transition-all"><Share2 size={14} /></button>
+                     <button onClick={() => onPlay(ep)} className="flex-1 py-4 bg-brand-accent text-black font-bold uppercase tracking-widest text-xs rounded-xl hover:bg-white transition-all">Abspielen</button>
+                     <Link to={`/episode/${ep.id}`} className="flex-1 py-4 bg-white/5 border border-white/10 text-white font-bold uppercase tracking-widest text-xs rounded-xl hover:bg-white/10 transition-all text-center flex items-center justify-center">Details</Link>
                    </div>
                 </div>
               </div>
@@ -497,6 +401,111 @@ const HomePage = ({ episodes, onPlay, isLoading }: { episodes: Episode[], onPlay
           </div>
         )}
       </section>
+    </div>
+  );
+};
+
+const EpisodeDetailPage = ({ episodes, onPlay }: { episodes: Episode[], onPlay: (ep: Episode) => void }) => {
+  const { id } = useParams<{ id: string }>();
+  const episode = episodes.find(e => e.id === id);
+
+  if (!episode) {
+    return (
+      <div className="pt-40 pb-24 px-4 min-h-screen bg-brand-dark flex flex-col items-center justify-center">
+        <AlertCircle size={64} className="text-red-500 mb-6" />
+        <h1 className="text-3xl font-black text-white uppercase italic mb-4">Folge nicht gefunden</h1>
+        <Link to="/" className="text-brand-accent hover:underline">Zurück zur Startseite</Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pt-40 pb-24 px-4 min-h-screen bg-brand-dark">
+      <div className="max-w-5xl mx-auto">
+        <Link to="/" className="inline-flex items-center text-gray-500 hover:text-white mb-12 transition-colors uppercase text-xs font-black tracking-widest">
+          <ArrowLeft size={16} className="mr-2" /> Zurück zur Übersicht
+        </Link>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
+          <div className="lg:col-span-1">
+            <div className="sticky top-32">
+              <div className="relative aspect-square rounded-[40px] overflow-hidden shadow-3xl border border-white/10">
+                <img src={episode.imageUrl} className="w-full h-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                <button 
+                  onClick={() => onPlay(episode)}
+                  className="absolute bottom-8 right-8 w-20 h-20 rounded-full bg-brand-accent text-black flex items-center justify-center shadow-2xl hover:scale-110 transition-transform"
+                >
+                  <Play size={32} fill="currentColor" className="ml-1" />
+                </button>
+              </div>
+              
+              <div className="mt-8 space-y-4">
+                <div className="flex items-center justify-between p-4 bg-brand-card rounded-2xl border border-white/5">
+                  <span className="text-gray-500 text-[10px] font-black uppercase tracking-widest">Dauer</span>
+                  <span className="text-white font-bold">{episode.duration}</span>
+                </div>
+                <div className="flex items-center justify-between p-4 bg-brand-card rounded-2xl border border-white/5">
+                  <span className="text-gray-500 text-[10px] font-black uppercase tracking-widest">Datum</span>
+                  <span className="text-white font-bold">{episode.date}</span>
+                </div>
+                {episode.playCount && (
+                  <div className="flex items-center justify-between p-4 bg-brand-card rounded-2xl border border-white/5">
+                    <span className="text-gray-500 text-[10px] font-black uppercase tracking-widest">Wiedergaben</span>
+                    <span className="text-brand-accent font-bold">{episode.playCount.toLocaleString()}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-2">
+            <div className="text-brand-accent text-sm font-black uppercase tracking-[0.4em] mb-4">Episode {episode.episodeNumber || ''}</div>
+            <h1 className="text-4xl md:text-6xl font-black text-white italic tracking-tighter mb-8 leading-tight uppercase">
+              {episode.title}
+            </h1>
+            
+            <div className="flex flex-wrap gap-4 mb-12">
+              <button onClick={() => onPlay(episode)} className="px-8 py-4 bg-brand-accent text-black font-black uppercase tracking-widest rounded-full hover:bg-white transition-all shadow-xl flex items-center gap-2">
+                <Play size={20} fill="currentColor" /> Jetzt abspielen
+              </button>
+              <button className="px-8 py-4 bg-white/5 border border-white/10 text-white font-black uppercase tracking-widest rounded-full hover:bg-white/10 transition-all flex items-center gap-2">
+                <Share2 size={20} /> Teilen
+              </button>
+            </div>
+
+            <div className="bg-brand-card p-8 md:p-12 rounded-[40px] border border-white/5 shadow-2xl">
+              <h2 className="text-xl font-bold text-white uppercase italic mb-8 border-b border-white/5 pb-4">Über diese Folge</h2>
+              <div className="prose prose-invert max-w-none">
+                <p className="text-gray-300 text-lg leading-relaxed whitespace-pre-wrap">
+                  {episode.description}
+                </p>
+              </div>
+              
+              <div className="mt-12 pt-12 border-t border-white/5 grid grid-cols-2 gap-8">
+                <div>
+                  <h4 className="text-gray-500 text-[10px] font-black uppercase tracking-widest mb-4">Host / Artist</h4>
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-brand-accent/20 flex items-center justify-center text-brand-accent">
+                      <Mic2 size={20} />
+                    </div>
+                    <span className="text-white font-bold">{episode.author || 'Sound4Friends Crew'}</span>
+                  </div>
+                </div>
+                <div>
+                  <h4 className="text-gray-500 text-[10px] font-black uppercase tracking-widest mb-4">Kategorie</h4>
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-gray-400">
+                      <Music2 size={20} />
+                    </div>
+                    <span className="text-white font-bold uppercase text-xs tracking-widest">{episode.episodeType || 'Full'}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
@@ -545,20 +554,6 @@ const FaqPage = () => {
 };
 
 const ContactPage = () => {
-  const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle');
-  const [errorMessage, setErrorMessage] = useState('');
-  const [honeypot, setHoneypot] = useState('');
-  const [mathQuestion, setMathQuestion] = useState({ a: 0, b: 0 });
-  const [userAnswer, setUserAnswer] = useState('');
-  const generateChallenge = () => { setMathQuestion({ a: Math.floor(Math.random() * 10) + 1, b: Math.floor(Math.random() * 10) + 1 }); setUserAnswer(''); };
-  useEffect(() => generateChallenge(), []);
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (honeypot !== '') { setStatus('error'); setErrorMessage('Bot detected.'); return; }
-    if (parseInt(userAnswer) !== mathQuestion.a + mathQuestion.b) { setErrorMessage('Sicherheitsfrage falsch.'); setStatus('error'); return; }
-    setStatus('success');
-  };
-
   return (
     <div className="pt-40 pb-24 px-4 min-h-screen bg-brand-dark">
       <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-20">
@@ -571,19 +566,11 @@ const ContactPage = () => {
            </div>
         </div>
         <div className="bg-brand-card p-8 md:p-12 rounded-[40px] border border-white/10 shadow-3xl">
-           <form onSubmit={handleSubmit} className="space-y-6">
-              <input required placeholder="Dein Name" className="w-full bg-black/40 border border-white/5 rounded-2xl p-5 text-white focus:border-brand-accent outline-none transition-colors" />
-              <input required type="email" placeholder="Deine E-Mail" className="w-full bg-black/40 border border-white/5 rounded-2xl p-5 text-white focus:border-brand-accent outline-none transition-colors" />
-              <div className="hidden absolute opacity-0"><input type="text" tabIndex={-1} value={honeypot} onChange={(e) => setHoneypot(e.target.value)} /></div>
-              <textarea required placeholder="Deine Nachricht..." className="w-full bg-black/40 border border-white/5 rounded-2xl p-5 text-white h-40 focus:border-brand-accent outline-none transition-colors resize-none" />
-              <div className="bg-black/20 p-6 rounded-3xl border border-white/5 flex flex-col md:flex-row items-center justify-between gap-6">
-                 <div className="flex items-center gap-4"><div className="w-10 h-10 rounded-xl bg-brand-accent/10 flex items-center justify-center text-brand-accent"><ShieldCheck size={20} /></div><div><div className="text-[10px] font-black uppercase text-gray-500 mb-1">Was ist {mathQuestion.a} + {mathQuestion.b}?</div></div></div>
-                 <div className="flex items-center gap-3 w-full md:w-auto"><input required type="number" value={userAnswer} onChange={(e) => setUserAnswer(e.target.value)} placeholder="?" className="w-full md:w-24 bg-black/60 border border-white/10 rounded-xl p-3 text-center text-white focus:border-brand-accent outline-none" /><button type="button" onClick={generateChallenge} className="p-3 text-gray-500 hover:text-white"><RefreshCw size={18} /></button></div>
-              </div>
-              {errorMessage && <div className="p-4 bg-red-500/10 text-red-500 text-xs font-bold rounded-2xl">{errorMessage}</div>}
-              <button type="submit" className={`w-full py-5 rounded-2xl font-black uppercase tracking-widest transition-all ${status === 'success' ? 'bg-green-500 text-white' : 'bg-white text-black hover:bg-brand-accent shadow-2xl'}`}>
-                {status === 'success' ? 'Gesendet' : 'Nachricht senden'}
-              </button>
+           <form className="space-y-6">
+              <input placeholder="Dein Name" className="w-full bg-black/40 border border-white/5 rounded-2xl p-5 text-white focus:border-brand-accent outline-none" />
+              <input type="email" placeholder="Deine E-Mail" className="w-full bg-black/40 border border-white/5 rounded-2xl p-5 text-white focus:border-brand-accent outline-none" />
+              <textarea placeholder="Deine Nachricht..." className="w-full bg-black/40 border border-white/5 rounded-2xl p-5 text-white h-40 focus:border-brand-accent outline-none resize-none" />
+              <button className="w-full py-5 bg-brand-accent text-black font-black uppercase tracking-widest rounded-2xl hover:bg-white transition-all shadow-xl">Nachricht senden</button>
            </form>
         </div>
       </div>
@@ -595,7 +582,7 @@ const SimplePage = ({ title, content }: { title: string, content: React.ReactNod
   <div className="pt-40 pb-24 px-4 min-h-screen bg-brand-dark"><div className="max-w-3xl mx-auto"><h1 className="text-4xl font-black text-white mb-10 italic uppercase border-b border-white/5 pb-6">{title}</h1><div className="prose prose-invert prose-lg text-gray-400">{content}</div></div></div>
 );
 
-// --- ADMIN LOGIN ---
+// --- ADMIN DASHBOARD ---
 const AdminLogin = ({ onLogin }: { onLogin: () => void }) => {
   const [user, setUser] = useState('');
   const [pass, setPass] = useState('');
@@ -614,592 +601,337 @@ const AdminLogin = ({ onLogin }: { onLogin: () => void }) => {
   );
 };
 
-// --- FILE DROPZONE ---
-const FileDropZone = ({ onFileUploaded, initialUrl, label, accept, folder, icon: Icon }: { onFileUploaded: (url: string) => void, initialUrl: string, label: string, accept: string, folder: string, icon: any }) => {
-  const [uploading, setUploading] = useState(false);
-  const handleFile = (file: File) => {
-    setUploading(true);
-    setTimeout(() => {
-      setUploading(false);
-      onFileUploaded(`${folder}/${file.name}`);
-    }, 1500);
-  };
-  return (
-    <div className="space-y-3">
-      <label className="text-[10px] uppercase font-black tracking-widest text-gray-500 flex items-center"><Icon size={12} className="mr-2"/> {label}</label>
-      <div className="relative h-44 rounded-3xl border-2 border-dashed border-white/10 bg-black/40 hover:bg-white/5 transition-all flex flex-col items-center justify-center p-6 text-center overflow-hidden">
-        {uploading ? <Loader2 className="animate-spin text-brand-accent" size={24}/> : (
-          initialUrl ? <div className="flex flex-col items-center">{accept.includes('image') ? <img src={initialUrl} className="w-16 h-16 rounded-xl object-cover mb-2" /> : <Music size={24}/>}<span className="text-[10px] text-gray-500 truncate max-w-full">{initialUrl.split('/').pop()}</span><button onClick={() => onFileUploaded("")} className="text-[8px] text-red-500 uppercase mt-2 font-bold">Entfernen</button></div> :
-          <>
-            <UploadCloud className="text-gray-500 mb-2" size={24} />
-            <div className="text-xs text-gray-400">Datei ziehen oder klicken</div>
-            <input type="file" accept={accept} onChange={(e) => e.target.files && handleFile(e.target.files[0])} className="absolute inset-0 opacity-0 cursor-pointer" />
-          </>
-        )}
-      </div>
-    </div>
-  );
-};
-
-// --- REUSABLE SEO FIELD WITH AI BUTTON ---
-const SeoField = ({ label, name, value, onChange, onAiClick, isLoading, type = 'input', placeholder }: any) => (
-  <div className="space-y-2">
-    <label className="text-[10px] uppercase font-black tracking-widest text-gray-500 flex justify-between">{label}</label>
-    <div className="relative group">
-      {type === 'textarea' ? (
-        <textarea name={name} value={value} onChange={onChange} rows={name.includes('Description') ? 3 : 4} className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 pr-12 text-white focus:border-brand-accent outline-none resize-none transition-colors" placeholder={placeholder} />
-      ) : (
-        <input name={name} value={value} onChange={onChange} className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 pr-12 text-white focus:border-brand-accent outline-none transition-colors" placeholder={placeholder} />
-      )}
-      <button type="button" onClick={() => onAiClick(name, value)} disabled={isLoading} className="absolute right-3 top-3 p-2 bg-brand-accent/10 hover:bg-brand-accent text-brand-accent hover:text-white rounded-xl transition-all disabled:opacity-50" title="Mit AI via n8n optimieren">
-        {isLoading ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
-      </button>
-    </div>
-  </div>
-);
-
-// --- SEO MANAGEMENT COMPONENT ---
-const SeoDashboard = ({ seo, onUpdateSeo, onSave, showToast }: { seo: SeoSettings, onUpdateSeo: (s: SeoSettings) => void, onSave: (s: SeoSettings) => void, showToast: (message: string) => void }) => {
-  const [aiLoadingField, setAiLoadingField] = useState<string | null>(null);
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    onUpdateSeo({ ...seo, [name]: value });
-  };
-
-  const handleAiGenerate = async (field: string, currentValue: string) => {
-    setAiLoadingField(field);
-    const newValue = await api.generateAiSeo(field, currentValue);
-    onUpdateSeo({ ...seo, [field]: newValue });
-    setAiLoadingField(null);
-    showToast('AI Vorschlag angewendet!');
-  };
-
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 animate-fade-in">
-      <div className="space-y-8">
-        {/* Google Metadata */}
-        <div className="bg-brand-gray p-8 rounded-[40px] border border-white/5 shadow-xl">
-           <h3 className="text-lg font-black text-white italic uppercase tracking-tighter mb-8 flex items-center"><Globe className="mr-3 text-brand-accent" size={20}/> Website Metadaten</h3>
-           <div className="space-y-6">
-              <SeoField label="SEO Seitentitel" name="title" value={seo.title} onChange={handleChange} onAiClick={handleAiGenerate} isLoading={aiLoadingField === 'title'} placeholder="Sound4Friends – Der Podcast" />
-              <SeoField label="Meta-Beschreibung" name="description" value={seo.description} onChange={handleChange} onAiClick={handleAiGenerate} isLoading={aiLoadingField === 'description'} type="textarea" placeholder="Tauche ein in die Welt der elektronischen Musik..." />
-              <SeoField label="Keywords" name="keywords" value={seo.keywords} onChange={handleChange} onAiClick={handleAiGenerate} isLoading={aiLoadingField === 'keywords'} placeholder="Techno, Podcast, Deep House" />
-              <SeoField label="Website URL" name="siteUrl" value={seo.siteUrl || ''} onChange={handleChange} onAiClick={handleAiGenerate} isLoading={aiLoadingField === 'siteUrl'} placeholder="https://sound4friends.de" />
-           </div>
-        </div>
-
-        {/* Open Graph Metadata */}
-        <div className="bg-brand-gray p-8 rounded-[40px] border border-white/5 shadow-xl">
-           <div className="flex justify-between items-center mb-8">
-              <h3 className="text-lg font-black text-white italic uppercase tracking-tighter flex items-center"><Share2 className="mr-3 text-brand-accent" size={20}/> Social Media (Open Graph)</h3>
-              <div className="p-2 bg-brand-accent/10 rounded-xl text-brand-accent"><Info size={16}/></div>
-           </div>
-           <div className="space-y-6">
-              <SeoField label="OG Titel (Social Media)" name="ogTitle" value={seo.ogTitle || ''} onChange={handleChange} onAiClick={handleAiGenerate} isLoading={aiLoadingField === 'ogTitle'} placeholder="Z.B. Höre Sound4Friends auf Spotify" />
-              <SeoField label="OG Beschreibung" name="ogDescription" value={seo.ogDescription || ''} onChange={handleChange} onAiClick={handleAiGenerate} isLoading={aiLoadingField === 'ogDescription'} type="textarea" placeholder="Kurze, knackige Beschreibung für Social Media..." />
-              <div className="space-y-2">
-                 <FileDropZone 
-                   label="Open Graph Bild"
-                   accept="image/*"
-                   folder="/Uploads/og-image"
-                   initialUrl={seo.ogImageUrl || ''}
-                   icon={ImageIcon}
-                   onFileUploaded={(url) => onUpdateSeo({ ...seo, ogImageUrl: url })}
-                 />
-                 <div className="flex items-center gap-2 mt-2">
-                   <LinkIcon size={14} className="text-gray-500" />
-                   <input 
-                     value={seo.ogImageUrl || ''} 
-                     onChange={e => onUpdateSeo({ ...seo, ogImageUrl: e.target.value })} 
-                     placeholder="Oder Bild-URL eingeben" 
-                     className="bg-transparent border-b border-white/10 w-full text-xs p-2 focus:border-brand-accent outline-none text-gray-400 focus:text-white transition-colors"
-                   />
-                 </div>
-              </div>
-           </div>
-        </div>
-
-        <button onClick={() => onSave(seo)} className="w-full py-5 bg-brand-accent text-black font-black uppercase tracking-widest rounded-2xl shadow-xl flex items-center justify-center gap-2 transition-all hover:bg-white"><Save size={18}/> Alle SEO-Daten Speichern</button>
-      </div>
-
-      {/* Previews */}
-      <div className="space-y-10">
-        <div className="bg-brand-card p-10 rounded-[40px] border border-white/5 shadow-2xl sticky top-32">
-          <h3 className="text-sm font-black text-gray-500 uppercase tracking-widest mb-6 flex items-center"><Search size={14} className="mr-2"/> Google Vorschau</h3>
-          <div className="bg-white p-6 rounded-2xl mb-12 shadow-inner">
-             <div className="text-[#1a0dab] text-xl hover:underline cursor-pointer mb-1 truncate">{seo.title || "Sound4Friends – Der Podcast"}</div>
-             <div className="text-[#006621] text-sm mb-1">{seo.siteUrl || "https://sound4friends.de"}</div>
-             <div className="text-[#545454] text-sm leading-snug line-clamp-2">{seo.description || "Tauche ein in die Welt der elektronischen Musik..."}</div>
-          </div>
-
-          <h3 className="text-sm font-black text-gray-500 uppercase tracking-widest mb-6 flex items-center"><Share2 size={14} className="mr-2"/> Social Share Vorschau</h3>
-          <div className="bg-brand-dark rounded-3xl border border-white/10 overflow-hidden max-w-sm mx-auto shadow-2xl">
-             <div className="aspect-[1.91/1] bg-black relative overflow-hidden">
-                <img src={seo.ogImageUrl || seo.mainCoverUrl || IMAGES.HERO_1} className="w-full h-full object-cover opacity-80" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                   <div className="bg-black/60 backdrop-blur-md p-4 rounded-2xl border border-white/10 flex items-center gap-4">
-                      <div className="w-10 h-10 bg-brand-accent rounded flex items-center justify-center text-black"><Mic2 size={24} /></div>
-                      <div><div className="text-[10px] font-black text-white italic">SOUND4FRIENDS</div><div className="text-[8px] text-gray-400 uppercase tracking-widest">JETZT REINHÖREN</div></div>
-                   </div>
-                </div>
-             </div>
-             <div className="p-4 bg-[#242424]">
-                <div className="text-[10px] text-gray-400 uppercase font-black tracking-widest mb-1">{seo.siteUrl ? new URL(seo.siteUrl).hostname.toUpperCase() : "SOUND4FRIENDS.DE"}</div>
-                <div className="text-sm font-bold text-white leading-tight truncate">{seo.ogTitle || seo.title}</div>
-                <div className="mt-1 text-xs text-gray-500 line-clamp-2">{seo.ogDescription || seo.description}</div>
-             </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// --- EDITORS ---
-
-const EpisodeEditor = ({ episode, onSave, onCancel }: { episode: Partial<Episode>, onSave: (e: any) => void, onCancel: () => void }) => {
-  const [formData, setFormData] = useState<Partial<Episode>>({
-     title: '', description: '', date: new Date().toISOString().split('T')[0], duration: '', audioUrl: '', imageUrl: '', 
-     season: 1, episodeNumber: 1, episodeType: 'full', explicit: false, author: '',
-     ...episode
-  });
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSave({ 
-       ...formData, 
-       id: formData.id || Date.now().toString(),
-       playCount: formData.playCount || 0
-    });
-  };
-
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-      <div className="bg-brand-gray border border-white/10 rounded-[40px] w-full max-w-2xl shadow-3xl max-h-[90vh] overflow-y-auto">
-        <div className="p-8 border-b border-white/5 flex justify-between items-center sticky top-0 bg-brand-gray z-10">
-           <h3 className="text-2xl font-black text-white italic uppercase tracking-tighter">{episode.id ? 'Episode Bearbeiten' : 'Neue Episode'}</h3>
-           <button onClick={onCancel} className="p-2 hover:bg-white/10 rounded-full transition-colors"><X size={24} className="text-gray-400" /></button>
-        </div>
-        <form onSubmit={handleSubmit} className="p-8 space-y-8">
-           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Basic Details */}
-              <div className="space-y-6">
-                 <div className="space-y-2">
-                    <label className="text-[10px] uppercase font-black tracking-widest text-gray-500">Titel</label>
-                    <input required value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
-                 </div>
-                 <div className="space-y-2">
-                    <label className="text-[10px] uppercase font-black tracking-widest text-gray-500">Datum</label>
-                    <input type="date" required value={formData.date} onChange={e => setFormData({...formData, date: e.target.value})} className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
-                 </div>
-                 <div className="space-y-2">
-                    <label className="text-[10px] uppercase font-black tracking-widest text-gray-500">Dauer</label>
-                    <input placeholder="z.B. 60:00" value={formData.duration} onChange={e => setFormData({...formData, duration: e.target.value})} className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
-                 </div>
-              </div>
-
-              {/* Media Uploads */}
-              <div className="space-y-4">
-                 <div className="space-y-2">
-                   <FileDropZone label="Cover Image" accept="image/*" folder="/Uploads/episodes" initialUrl={formData.imageUrl || ''} icon={ImageIcon} onFileUploaded={(url) => setFormData({...formData, imageUrl: url})} />
-                   <div className="flex items-center gap-2 mt-2">
-                     <LinkIcon size={14} className="text-gray-500" />
-                     <input 
-                       value={formData.imageUrl} 
-                       onChange={e => setFormData({...formData, imageUrl: e.target.value})} 
-                       placeholder="Oder Bild-URL eingeben" 
-                       className="bg-transparent border-b border-white/10 w-full text-xs p-2 focus:border-brand-accent outline-none text-gray-400 focus:text-white transition-colors"
-                     />
-                   </div>
-                 </div>
-                 
-                 <div className="space-y-2">
-                   <FileDropZone label="Audio File" accept="audio/*" folder="/Uploads/audio" initialUrl={formData.audioUrl || ''} icon={Music2} onFileUploaded={(url) => setFormData({...formData, audioUrl: url})} />
-                   <div className="flex items-center gap-2 mt-2">
-                     <LinkIcon size={14} className="text-gray-500" />
-                     <input 
-                       value={formData.audioUrl} 
-                       onChange={e => setFormData({...formData, audioUrl: e.target.value})} 
-                       placeholder="Oder Audio-URL eingeben" 
-                       className="bg-transparent border-b border-white/10 w-full text-xs p-2 focus:border-brand-accent outline-none text-gray-400 focus:text-white transition-colors"
-                     />
-                   </div>
-                 </div>
-              </div>
-           </div>
-
-           {/* iTunes / Apple Podcast Metadata Section */}
-           <div className="bg-white/5 p-6 rounded-3xl border border-white/5 space-y-4">
-              <h4 className="text-sm font-black uppercase tracking-widest text-brand-accent flex items-center"><Music className="mr-2" size={16}/> iTunes & Apple Podcast Metadaten</h4>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                 <div className="space-y-2">
-                    <label className="text-[10px] uppercase font-black tracking-widest text-gray-500">Staffel</label>
-                    <input type="number" value={formData.season || ''} onChange={e => setFormData({...formData, season: parseInt(e.target.value) || undefined})} className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" placeholder="1" />
-                 </div>
-                 <div className="space-y-2">
-                    <label className="text-[10px] uppercase font-black tracking-widest text-gray-500">Episode Nr.</label>
-                    <input type="number" value={formData.episodeNumber || ''} onChange={e => setFormData({...formData, episodeNumber: parseInt(e.target.value) || undefined})} className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" placeholder="1" />
-                 </div>
-                 <div className="space-y-2 col-span-2 md:col-span-2">
-                    <label className="text-[10px] uppercase font-black tracking-widest text-gray-500">Episode Typ</label>
-                    <div className="flex bg-black/40 rounded-2xl p-1 border border-white/10">
-                       {['full', 'trailer', 'bonus'].map(type => (
-                         <button 
-                           key={type}
-                           type="button"
-                           onClick={() => setFormData({...formData, episodeType: type as any})}
-                           className={`flex-1 py-3 rounded-xl text-xs font-bold uppercase transition-all ${formData.episodeType === type ? 'bg-brand-accent text-black shadow-lg' : 'text-gray-500 hover:text-white'}`}
-                         >
-                           {type}
-                         </button>
-                       ))}
-                    </div>
-                 </div>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                 <div className="space-y-2">
-                    <label className="text-[10px] uppercase font-black tracking-widest text-gray-500">iTunes Autor</label>
-                    <input value={formData.author || ''} onChange={e => setFormData({...formData, author: e.target.value})} className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" placeholder="Sound4Friends" />
-                 </div>
-                 <div className="flex items-center h-full pt-6">
-                    <label className="flex items-center cursor-pointer group">
-                       <div className={`w-6 h-6 rounded-md border flex items-center justify-center mr-3 transition-all ${formData.explicit ? 'bg-red-500 border-red-500' : 'border-white/20 group-hover:border-white'}`}>
-                          {formData.explicit && <CheckCircle size={14} className="text-white" />}
-                       </div>
-                       <input type="checkbox" className="hidden" checked={formData.explicit || false} onChange={e => setFormData({...formData, explicit: e.target.checked})} />
-                       <span className="text-xs font-bold uppercase tracking-widest text-gray-400 group-hover:text-white transition-colors">Explicit / Anstößige Inhalte</span>
-                    </label>
-                 </div>
-              </div>
-           </div>
-
-           <div className="space-y-2">
-              <label className="text-[10px] uppercase font-black tracking-widest text-gray-500">Beschreibung</label>
-              <textarea rows={4} value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 text-white focus:border-brand-accent outline-none resize-none" />
-           </div>
-
-           <div className="pt-6 flex gap-4">
-              <button type="button" onClick={onCancel} className="flex-1 py-4 bg-white/5 text-white font-bold uppercase tracking-widest text-xs rounded-2xl hover:bg-white/10">Abbrechen</button>
-              <button type="submit" className="flex-[2] py-4 bg-brand-accent text-black font-bold uppercase tracking-widest text-xs rounded-2xl hover:bg-white shadow-xl">Speichern</button>
-           </div>
-        </form>
-      </div>
-    </div>
-  );
-};
-
-const ArtistEditor = ({ artist, onSave, onCancel }: { artist: Partial<Artist>, onSave: (a: any) => void, onCancel: () => void }) => {
-  const [formData, setFormData] = useState<Partial<Artist>>({
-    name: '', role: '', bio: '', image: '',
-    ...artist
-  });
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSave({
-      ...formData,
-      id: formData.id || Date.now().toString(),
-    });
-  };
-
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-      <div className="bg-brand-gray border border-white/10 rounded-[40px] w-full max-w-lg shadow-3xl max-h-[90vh] overflow-y-auto">
-        <div className="p-8 border-b border-white/5 flex justify-between items-center sticky top-0 bg-brand-gray z-10">
-          <h3 className="text-2xl font-black text-white italic uppercase tracking-tighter">{artist.id ? 'Artist Bearbeiten' : 'Neuer Artist'}</h3>
-          <button onClick={onCancel} className="p-2 hover:bg-white/10 rounded-full transition-colors"><X size={24} className="text-gray-400" /></button>
-        </div>
-        <form onSubmit={handleSubmit} className="p-8 space-y-6">
-          <div className="space-y-2">
-            <label className="text-[10px] uppercase font-black tracking-widest text-gray-500">Name</label>
-            <input required value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
-          </div>
-          <div className="space-y-2">
-            <label className="text-[10px] uppercase font-black tracking-widest text-gray-500">Rolle</label>
-            <input required value={formData.role} onChange={e => setFormData({ ...formData, role: e.target.value })} placeholder="z.B. Resident DJ" className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
-          </div>
-          <div className="space-y-2">
-            <label className="text-[10px] uppercase font-black tracking-widest text-gray-500">Biografie</label>
-            <textarea rows={4} value={formData.bio} onChange={e => setFormData({ ...formData, bio: e.target.value })} className="w-full bg-black/40 border border-white/10 rounded-2xl p-4 text-white focus:border-brand-accent outline-none resize-none" />
-          </div>
-          <div className="space-y-2">
-            <FileDropZone label="Artist Bild" accept="image/*" folder="/Uploads/artists" initialUrl={formData.image || ''} icon={ImageIcon} onFileUploaded={(url) => setFormData({ ...formData, image: url })} />
-            <div className="flex items-center gap-2 mt-2">
-              <LinkIcon size={14} className="text-gray-500" />
-              <input
-                value={formData.image}
-                onChange={e => setFormData({ ...formData, image: e.target.value })}
-                placeholder="Oder Bild-URL eingeben"
-                className="bg-transparent border-b border-white/10 w-full text-xs p-2 focus:border-brand-accent outline-none text-gray-400 focus:text-white transition-colors"
-              />
-            </div>
-          </div>
-          <div className="pt-6 flex gap-4">
-            <button type="button" onClick={onCancel} className="flex-1 py-4 bg-white/5 text-white font-bold uppercase tracking-widest text-xs rounded-2xl hover:bg-white/10">Abbrechen</button>
-            <button type="submit" className="flex-[2] py-4 bg-brand-accent text-black font-bold uppercase tracking-widest text-xs rounded-2xl hover:bg-white shadow-xl">Speichern</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-};
-
-const StatsDashboard = ({ episodes }: { episodes: Episode[] }) => {
-  const stats = useMemo(() => {
-    if (!episodes || episodes.length === 0) {
-      return {
-        totalPlays: 0,
-        averagePlays: 0,
-        mostPlayedEpisode: null,
-        playsPerEpisode: { labels: [], data: [] },
-        playsOverTime: { labels: [], data: [] },
-      };
-    }
-
-    const sortedEpisodes = [...episodes].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-
-    const totalPlays = sortedEpisodes.reduce((sum, ep) => sum + (ep.playCount || 0), 0);
-    const averagePlays = Math.round(totalPlays / sortedEpisodes.length);
-    const mostPlayedEpisode = [...sortedEpisodes].sort((a, b) => (b.playCount || 0) - (a.playCount || 0))[0];
-
-    const playsPerEpisode = {
-      labels: sortedEpisodes.map(ep => `#${ep.episodeNumber}`),
-      data: sortedEpisodes.map(ep => ep.playCount || 0),
-    };
-
-    const monthlyPlays: { [key: string]: number } = {};
-    sortedEpisodes.forEach(ep => {
-      const date = new Date(ep.date);
-      const key = date.toLocaleString('de-DE', { month: 'short', year: '2-digit' });
-      monthlyPlays[key] = (monthlyPlays[key] || 0) + (ep.playCount || 0);
-    });
-
-    const playsOverTime = {
-      labels: Object.keys(monthlyPlays),
-      data: Object.values(monthlyPlays),
-    };
-
-    return { totalPlays, averagePlays, mostPlayedEpisode, playsPerEpisode, playsOverTime };
-  }, [episodes]);
-
-  return (
-    <div className="animate-fade-in space-y-10">
-      {/* Key Metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="bg-brand-card p-6 rounded-3xl border border-white/5 flex flex-col justify-between">
-           <div className="flex items-center gap-4 text-gray-400 text-sm font-bold uppercase tracking-widest"><Play size={16}/> Gesamte Wiedergaben</div>
-           <div className="text-4xl font-black text-white mt-4">{stats.totalPlays.toLocaleString('de-DE')}</div>
-        </div>
-        <div className="bg-brand-card p-6 rounded-3xl border border-white/5 flex flex-col justify-between">
-            <div className="flex items-center gap-4 text-gray-400 text-sm font-bold uppercase tracking-widest"><BarChart3 size={16}/> Ø Wiedergaben / Folge</div>
-           <div className="text-4xl font-black text-white mt-4">{stats.averagePlays.toLocaleString('de-DE')}</div>
-        </div>
-        <div className="bg-brand-card p-6 rounded-3xl border border-white/5 flex flex-col justify-between">
-            <div className="flex items-center gap-4 text-gray-400 text-sm font-bold uppercase tracking-widest"><TrendingUp size={16}/> Top Episode</div>
-           <div>
-             <div className="text-2xl font-bold text-white mt-4 truncate">{stats.mostPlayedEpisode?.title || 'N/A'}</div>
-             <div className="text-brand-accent font-black">{stats.mostPlayedEpisode?.playCount?.toLocaleString('de-DE') || 0} Plays</div>
-           </div>
-        </div>
-      </div>
-
-      {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-        <div className="bg-brand-card p-8 rounded-[40px] border border-white/5">
-            <h3 className="text-lg font-black text-white italic uppercase mb-4">Wiedergaben pro Folge</h3>
-            <SimpleBarChart data={stats.playsPerEpisode.data} labels={stats.playsPerEpisode.labels} />
-        </div>
-        <div className="bg-brand-card p-8 rounded-[40px] border border-white/5">
-            <h3 className="text-lg font-black text-white italic uppercase mb-4">Wiedergaben über Zeit</h3>
-            <SimpleLineChart data={stats.playsOverTime.data} labels={stats.playsOverTime.labels} />
-        </div>
-      </div>
-    </div>
-  );
-};
-
-// --- TOAST NOTIFICATION ---
-const Toast = ({ message, show, onDismiss }: { message: string, show: boolean, onDismiss: () => void }) => {
-  useEffect(() => {
-    if (show) {
-      const timer = setTimeout(() => {
-        onDismiss();
-      }, 3000); // Hide after 3 seconds
-      return () => clearTimeout(timer);
-    }
-  }, [show, onDismiss]);
-
-  return (
-    <div className={`fixed top-28 left-1/2 -translate-x-1/2 z-[200] px-6 py-3 rounded-full bg-green-500 text-white font-bold text-sm shadow-2xl transition-all duration-300 ${show ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-10 pointer-events-none'}`}>
-      <div className="flex items-center gap-2">
-        <CheckCircle size={16} />
-        <span>{message}</span>
-      </div>
-    </div>
-  );
-};
-
-// --- ADMIN DASHBOARD ---
-const AdminDashboard = ({ 
-  episodes, artists, seo, onUpdateEpisodes, onUpdateArtists, onUpdateSeo, onLogout 
-}: { 
-  episodes: Episode[], artists: Artist[], seo: SeoSettings, 
-  onUpdateEpisodes: (e: Episode[]) => void, onUpdateArtists: (a: Artist[]) => void, onUpdateSeo: (s: SeoSettings) => void, onLogout: () => void 
+const AdminDashboard = ({ episodes, artists, onLogout, onSaveEpisode, onDeleteEpisode }: { 
+  episodes: Episode[], 
+  artists: Artist[], 
+  onLogout: () => void,
+  onSaveEpisode: (ep: Episode, isNew: boolean) => Promise<void>,
+  onDeleteEpisode: (id: string) => Promise<void>
 }) => {
-  const [activeTab, setActiveTab] = useState<'episodes' | 'artists' | 'seo' | 'stats'>('episodes');
-  const [editingEpisode, setEditingEpisode] = useState<Partial<Episode> | null>(null);
-  const [editingArtist, setEditingArtist] = useState<Partial<Artist> | null>(null);
-  const [toast, setToast] = useState({ show: false, message: '' });
+  const [isEditing, setIsEditing] = useState(false);
+  const [currentEdit, setCurrentEdit] = useState<Episode | null>(null);
+  const [activeTab, setActiveTab] = useState<'episodes' | 'seo'>('episodes');
+  const [seoSettings, setSeoSettings] = useState<SeoSettings | null>(null);
+  const [isSavingSeo, setIsSavingSeo] = useState(false);
 
-  const showToast = (message: string) => {
-    setToast({ show: true, message });
+  useEffect(() => {
+    const loadSeo = async () => {
+      const settings = await api.getSeo();
+      setSeoSettings(settings);
+    };
+    loadSeo();
+  }, []);
+
+  const handleEdit = (ep: Episode) => {
+    setCurrentEdit(ep);
+    setIsEditing(true);
   };
 
-  const handleSaveEpisode = async (ep: Episode) => {
-    const isNew = !episodes.find(e => e.id === ep.id);
-    const updated = await api.saveEpisode(ep, isNew);
-    onUpdateEpisodes(updated);
-    setEditingEpisode(null);
+  const handleAddNew = () => {
+    setCurrentEdit({
+      id: '',
+      title: '',
+      description: '',
+      audioUrl: '',
+      imageUrl: IMAGES.HERO_1,
+      date: new Date().toISOString().split('T')[0],
+      duration: '00:00',
+      playCount: 0,
+      season: new Date().getFullYear(),
+      episodeNumber: episodes.length + 1,
+      episodeType: 'full',
+      explicit: false,
+      author: 'Sound4Friends Crew',
+      genre: 'Electronic'
+    });
+    setIsEditing(true);
   };
 
-  const handleDeleteEpisode = async (id: string) => {
-    if (confirm('Wirklich löschen?')) {
-      const updated = await api.deleteEpisode(id);
-      onUpdateEpisodes(updated);
+  const handleSave = async (ep: Episode) => {
+    await onSaveEpisode(ep, !ep.id || ep.id === '');
+    setIsEditing(false);
+    setCurrentEdit(null);
+  };
+
+  const handleSaveSeo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!seoSettings) return;
+    setIsSavingSeo(true);
+    await api.saveSeo(seoSettings);
+    setIsSavingSeo(false);
+    alert('SEO Einstellungen gespeichert!');
+  };
+
+  const generateRss = async () => {
+    if (!seoSettings) return;
+    
+    const rss = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" 
+    xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" 
+    xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>${seoSettings.title}</title>
+    <link>${seoSettings.siteUrl || ''}</link>
+    <language>${seoSettings.language || 'de-de'}</language>
+    <itunes:author>${seoSettings.itunesAuthor || ''}</itunes:author>
+    <description>${seoSettings.description}</description>
+    <itunes:type>episodic</itunes:type>
+    <itunes:owner>
+      <itunes:name>${seoSettings.itunesOwnerName || ''}</itunes:name>
+      <itunes:email>${seoSettings.itunesOwnerEmail || ''}</itunes:email>
+    </itunes:owner>
+    <itunes:image href="${seoSettings.mainCoverUrl}" />
+    <itunes:category text="${seoSettings.itunesCategory || 'Music'}" />
+    <itunes:explicit>${seoSettings.itunesExplicit ? 'yes' : 'no'}</itunes:explicit>
+    ${episodes.map(ep => `
+    <item>
+      <itunes:episodeType>${ep.episodeType || 'full'}</itunes:episodeType>
+      <itunes:episode>${ep.episodeNumber || ''}</itunes:episode>
+      <itunes:season>${ep.season || ''}</itunes:season>
+      <title>${ep.title}</title>
+      <itunes:author>${ep.author || seoSettings.itunesAuthor || ''}</itunes:author>
+      <itunes:subtitle>${ep.description.substring(0, 255)}</itunes:subtitle>
+      <itunes:summary>${ep.description}</itunes:summary>
+      <description>${ep.description}</description>
+      <itunes:image href="${ep.imageUrl}" />
+      <enclosure length="0" type="audio/mpeg" url="${ep.audioUrl}" />
+      <guid isPermaLink="false">${ep.id}</guid>
+      <pubDate>${new Date(ep.date).toUTCString()}</pubDate>
+      <itunes:duration>${ep.duration}</itunes:duration>
+      <itunes:explicit>${ep.explicit ? 'yes' : 'no'}</itunes:explicit>
+    </item>`).join('')}
+  </channel>
+</rss>`;
+
+    const success = await api.saveRss(rss);
+    if (success) {
+      alert('RSS Feed wurde erfolgreich unter /rss/feed.rss aktualisiert!');
+    } else {
+      alert('Fehler beim Aktualisieren des RSS Feeds.');
     }
   };
 
-  const handleSaveArtist = async (artist: Artist) => {
-    const isNew = !artists.find(a => a.id === artist.id);
-    const updated = await api.saveArtist(artist, isNew);
-    onUpdateArtists(updated);
-    setEditingArtist(null);
-  };
-
-  const handleDeleteArtist = async (id: string) => {
-    if (confirm('Diesen Artist wirklich löschen?')) {
-        const updated = await api.deleteArtist(id);
-        onUpdateArtists(updated);
-    }
-  };
-
-  const handleSaveSeo = async (s: SeoSettings) => {
-    const updated = await api.saveSeo(s);
-    onUpdateSeo(updated);
-    showToast('SEO Einstellungen gespeichert!');
-  };
+  if (isEditing && currentEdit) {
+    return (
+      <div className="pt-32 pb-24 px-4 min-h-screen bg-brand-dark">
+        <div className="max-w-4xl mx-auto">
+          <button onClick={() => setIsEditing(false)} className="flex items-center text-gray-500 hover:text-white mb-8 uppercase text-xs font-black tracking-widest">
+            <ArrowLeft size={16} className="mr-2" /> Zurück zum Dashboard
+          </button>
+          <div className="bg-brand-card p-8 md:p-12 rounded-[40px] border border-white/5 shadow-3xl">
+            <h2 className="text-3xl font-black text-white italic mb-10 uppercase tracking-tighter">
+              {currentEdit.id ? 'Episode bearbeiten' : 'Neue Episode'}
+            </h2>
+            <EpisodeForm episode={currentEdit} onSave={handleSave} onCancel={() => setIsEditing(false)} />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="pt-32 pb-24 px-4 min-h-screen bg-brand-dark">
-      <Toast message={toast.message} show={toast.show} onDismiss={() => setToast({ show: false, message: '' })} />
       <div className="max-w-7xl mx-auto">
         <div className="flex justify-between items-center mb-10">
           <h1 className="text-4xl font-black text-white italic uppercase tracking-tighter">Admin Dashboard</h1>
-          <button onClick={onLogout} className="flex items-center gap-2 text-red-500 hover:text-red-400 font-bold uppercase text-sm"><LogOut size={16}/> Logout</button>
+          <div className="flex items-center gap-6">
+            <button onClick={generateRss} className="flex items-center gap-2 text-brand-accent hover:text-white font-bold uppercase text-xs tracking-widest transition-colors"><Rss size={16}/> RSS Feed Generieren</button>
+            <button onClick={onLogout} className="flex items-center gap-2 text-red-500 hover:text-red-400 font-bold uppercase text-sm"><LogOut size={16}/> Logout</button>
+          </div>
         </div>
 
-        <div className="flex gap-4 mb-10 overflow-x-auto pb-2">
-           {[
-             { id: 'episodes', label: 'Episoden', icon: Music },
-             { id: 'artists', label: 'Artists', icon: Users },
-             { id: 'seo', label: 'SEO & Metadaten', icon: Globe },
-             { id: 'stats', label: 'Statistiken', icon: BarChart }
-           ].map(tab => (
-             <button 
-               key={tab.id} 
-               onClick={() => setActiveTab(tab.id as any)}
-               className={`flex items-center gap-2 px-6 py-3 rounded-full font-bold uppercase tracking-widest text-sm transition-all whitespace-nowrap ${activeTab === tab.id ? 'bg-brand-accent text-black' : 'bg-white/5 text-gray-400 hover:text-white'}`}
-             >
-               <tab.icon size={16} /> {tab.label}
-             </button>
-           ))}
+        <div className="flex gap-4 mb-12 border-b border-white/5 pb-4">
+          <button onClick={() => setActiveTab('episodes')} className={`px-6 py-2 font-black uppercase tracking-widest text-sm transition-all ${activeTab === 'episodes' ? 'text-brand-accent border-b-2 border-brand-accent' : 'text-gray-500 hover:text-white'}`}>Episoden</button>
+          <button onClick={() => setActiveTab('seo')} className={`px-6 py-2 font-black uppercase tracking-widest text-sm transition-all ${activeTab === 'seo' ? 'text-brand-accent border-b-2 border-brand-accent' : 'text-gray-500 hover:text-white'}`}>SEO & Podcast Info</button>
         </div>
 
-        {activeTab === 'episodes' && (
-          <div className="space-y-6 animate-fade-in">
-             <div className="flex justify-between items-center bg-brand-card p-6 rounded-3xl border border-white/5">
-                <div>
-                   <h2 className="text-2xl font-black text-white italic uppercase">Alle Episoden</h2>
-                   <p className="text-gray-400 text-sm">{episodes.length} Veröffentlicht</p>
+        {activeTab === 'episodes' ? (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+               <div className="bg-brand-card p-8 rounded-3xl border border-white/5"><div className="text-gray-500 text-xs font-bold uppercase tracking-widest mb-2">Episoden</div><div className="text-4xl font-black text-white">{episodes.length}</div></div>
+               <div className="bg-brand-card p-8 rounded-3xl border border-white/5"><div className="text-gray-500 text-xs font-bold uppercase tracking-widest mb-2">Artists</div><div className="text-4xl font-black text-white">{artists.length}</div></div>
+               <div className="bg-brand-card p-8 rounded-3xl border border-white/5"><div className="text-gray-500 text-xs font-bold uppercase tracking-widest mb-2">Wiedergaben</div><div className="text-4xl font-black text-brand-accent">
+                 {episodes.reduce((acc, ep) => acc + (ep.playCount || 0), 0).toLocaleString()}
+               </div></div>
+            </div>
+            <div className="bg-brand-card rounded-[40px] border border-white/5 overflow-hidden">
+               <div className="p-8 border-b border-white/5 flex justify-between items-center">
+                  <h2 className="text-xl font-bold text-white uppercase tracking-tight italic">Letzte Episoden</h2>
+                  <button onClick={handleAddNew} className="bg-white text-black px-6 py-2 rounded-full font-bold uppercase text-[10px] tracking-widest hover:bg-brand-accent transition-all">Neue Episode</button>
+               </div>
+               <div className="overflow-x-auto">
+                  <table className="w-full text-left">
+                     <thead><tr className="text-gray-500 text-[10px] uppercase font-bold tracking-widest border-b border-white/5"><th className="p-8">Titel</th><th className="p-8">Datum</th><th className="p-8">Plays</th><th className="p-8">Aktion</th></tr></thead>
+                     <tbody className="text-sm text-gray-300">
+                        {episodes.map(ep => (
+                          <tr key={ep.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
+                             <td className="p-8 font-bold text-white">{ep.title}</td>
+                             <td className="p-8">{ep.date}</td>
+                             <td className="p-8">{ep.playCount}</td>
+                             <td className="p-8 flex gap-4">
+                               <button onClick={() => handleEdit(ep)} className="text-brand-accent hover:text-white transition-colors"><Edit size={16}/></button>
+                               <button onClick={() => onDeleteEpisode(ep.id)} className="text-red-500 hover:text-white transition-colors"><Trash2 size={16}/></button>
+                             </td>
+                          </tr>
+                        ))}
+                     </tbody>
+                  </table>
+               </div>
+            </div>
+          </>
+        ) : (
+          <div className="bg-brand-card p-8 md:p-12 rounded-[40px] border border-white/5 shadow-2xl">
+            <h2 className="text-2xl font-black text-white italic mb-10 uppercase tracking-tighter">Podcast SEO & iTunes Settings</h2>
+            {seoSettings && (
+              <form onSubmit={handleSaveSeo} className="space-y-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className="space-y-2">
+                    <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Podcast Titel</label>
+                    <input value={seoSettings.title} onChange={e => setSeoSettings({...seoSettings, title: e.target.value})} className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">iTunes Author</label>
+                    <input value={seoSettings.itunesAuthor || ''} onChange={e => setSeoSettings({...seoSettings, itunesAuthor: e.target.value})} className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">iTunes Kategorie</label>
+                    <input value={seoSettings.itunesCategory || ''} onChange={e => setSeoSettings({...seoSettings, itunesCategory: e.target.value})} className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Sprache (z.B. de-de)</label>
+                    <input value={seoSettings.language || ''} onChange={e => setSeoSettings({...seoSettings, language: e.target.value})} className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Owner Name</label>
+                    <input value={seoSettings.itunesOwnerName || ''} onChange={e => setSeoSettings({...seoSettings, itunesOwnerName: e.target.value})} className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Owner E-Mail</label>
+                    <input value={seoSettings.itunesOwnerEmail || ''} onChange={e => setSeoSettings({...seoSettings, itunesOwnerEmail: e.target.value})} className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
+                  </div>
                 </div>
-                <button onClick={() => setEditingEpisode({})} className="bg-brand-accent text-black px-6 py-3 rounded-xl font-bold uppercase tracking-widest text-xs hover:bg-white transition-all flex items-center gap-2"><Play size={14}/> Neue Episode</button>
-             </div>
-             
-             <div className="grid gap-4">
-               {episodes.map(ep => (
-                 <div key={ep.id} className="bg-brand-card p-4 rounded-2xl border border-white/5 flex items-center gap-4 hover:border-white/10 transition-all group">
-                    <img src={ep.imageUrl} className="w-16 h-16 rounded-xl object-cover" />
-                    <div className="flex-1 min-w-0">
-                       <div className="text-brand-accent text-[10px] font-black uppercase tracking-widest">{ep.date}</div>
-                       <h3 className="text-white font-bold truncate">{ep.title}</h3>
-                       <div className="flex items-center gap-4 text-xs text-gray-500 mt-1">
-                          <span className="flex items-center gap-1"><Clock size={12}/> {ep.duration}</span>
-                          <span className="flex items-center gap-1"><Activity size={12}/> {ep.playCount} Plays</span>
-                       </div>
-                    </div>
-                    <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                       <button onClick={() => setEditingEpisode(ep)} className="p-2 bg-white/5 hover:bg-brand-accent hover:text-black rounded-lg text-gray-400 transition-colors"><Edit size={16}/></button>
-                       <button onClick={() => handleDeleteEpisode(ep.id)} className="p-2 bg-white/5 hover:bg-red-500 hover:text-white rounded-lg text-gray-400 transition-colors"><Trash2 size={16}/></button>
-                    </div>
-                 </div>
-               ))}
-             </div>
-          </div>
-        )}
-
-        {activeTab === 'artists' && (
-           <div className="space-y-6 animate-fade-in">
-             <div className="flex justify-between items-center bg-brand-card p-6 rounded-3xl border border-white/5">
-                <div>
-                   <h2 className="text-2xl font-black text-white italic uppercase">Alle Artists</h2>
-                   <p className="text-gray-400 text-sm">{artists.length} Profile</p>
+                <div className="space-y-2">
+                  <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Podcast Beschreibung</label>
+                  <textarea value={seoSettings.description} onChange={e => setSeoSettings({...seoSettings, description: e.target.value})} className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white h-32 focus:border-brand-accent outline-none resize-none" />
                 </div>
-                <button onClick={() => setEditingArtist({})} className="bg-brand-accent text-black px-6 py-3 rounded-xl font-bold uppercase tracking-widest text-xs hover:bg-white transition-all flex items-center gap-2"><UserPlus size={14}/> Neuer Artist</button>
-             </div>
-             
-             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-               {artists.map(artist => (
-                 <div key={artist.id} className="bg-brand-card p-4 rounded-2xl border border-white/5 flex items-center gap-4 hover:border-white/10 transition-all group">
-                    <img src={artist.image} className="w-16 h-16 rounded-full object-cover" />
-                    <div className="flex-1 min-w-0">
-                       <h3 className="text-white font-bold truncate">{artist.name}</h3>
-                       <div className="text-brand-accent text-[10px] font-black uppercase tracking-widest">{artist.role}</div>
-                    </div>
-                    <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                       <button onClick={() => setEditingArtist(artist)} className="p-2 bg-white/5 hover:bg-brand-accent hover:text-black rounded-lg text-gray-400 transition-colors"><Edit size={16}/></button>
-                       <button onClick={() => handleDeleteArtist(artist.id)} className="p-2 bg-white/5 hover:bg-red-500 hover:text-white rounded-lg text-gray-400 transition-colors"><Trash2 size={16}/></button>
-                    </div>
-                 </div>
-               ))}
-             </div>
+                <button type="submit" disabled={isSavingSeo} className="w-full py-5 bg-brand-accent text-black font-black uppercase tracking-widest rounded-2xl hover:bg-white transition-all shadow-xl disabled:opacity-50">
+                  {isSavingSeo ? 'Speichert...' : 'SEO Einstellungen Speichern'}
+                </button>
+              </form>
+            )}
           </div>
-        )}
-
-        {activeTab === 'seo' && (
-           <SeoDashboard seo={seo} onUpdateSeo={onUpdateSeo} onSave={handleSaveSeo} showToast={showToast} />
-        )}
-
-        {activeTab === 'stats' && (
-           <StatsDashboard episodes={episodes} />
         )}
       </div>
-
-      {editingEpisode && (
-        <EpisodeEditor 
-          episode={editingEpisode} 
-          onSave={handleSaveEpisode} 
-          onCancel={() => setEditingEpisode(null)} 
-        />
-      )}
-      {editingArtist && (
-        <ArtistEditor 
-          artist={editingArtist} 
-          onSave={handleSaveArtist} 
-          onCancel={() => setEditingArtist(null)} 
-        />
-      )}
     </div>
+  );
+};
+
+const EpisodeForm = ({ episode, onSave, onCancel }: { episode: Episode, onSave: (ep: Episode) => void, onCancel: () => void }) => {
+  const [formData, setFormData] = useState<Episode>({ ...episode });
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+
+  const analyzeAudio = async (url: string) => {
+    if (!url || !url.match(/\.(mp3|wav|m4a|ogg)$/i)) return;
+    
+    setIsAnalyzing(true);
+    try {
+      const response = await fetch(url);
+      const blob = await response.blob();
+      const metadata = await mm.parseBlob(blob);
+      
+      const { common, format } = metadata;
+      
+      const durationSeconds = format.duration || 0;
+      const mins = Math.floor(durationSeconds / 60);
+      const secs = Math.floor(durationSeconds % 60);
+      const durationStr = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+
+      setFormData(prev => ({
+        ...prev,
+        title: common.title || prev.title,
+        author: common.artist || prev.author,
+        genre: common.genre?.[0] || prev.genre,
+        duration: durationStr !== '00:00' ? durationStr : prev.duration
+      }));
+    } catch (error) {
+      console.error("Error analyzing audio:", error);
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    const { name, value, type } = e.target;
+    const newValue = type === 'number' ? parseFloat(value) : value;
+    
+    setFormData(prev => ({
+      ...prev,
+      [name]: newValue
+    }));
+
+    if (name === 'audioUrl') {
+      analyzeAudio(value);
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave(formData);
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="space-y-2">
+          <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Titel</label>
+          <input name="title" value={formData.title} onChange={handleChange} required className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
+        </div>
+        <div className="space-y-2">
+          <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Datum</label>
+          <input name="date" type="date" value={formData.date} onChange={handleChange} required className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
+        </div>
+        <div className="space-y-2 relative">
+          <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Audio URL</label>
+          <div className="relative">
+            <input name="audioUrl" value={formData.audioUrl} onChange={handleChange} required className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none pr-12" />
+            {isAnalyzing && <Loader2 size={20} className="absolute right-4 top-4 animate-spin text-brand-accent" />}
+            {!isAnalyzing && formData.audioUrl && <Wand2 size={20} className="absolute right-4 top-4 text-brand-accent/50" />}
+          </div>
+        </div>
+        <div className="space-y-2">
+          <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Bild URL</label>
+          <input name="imageUrl" value={formData.imageUrl} onChange={handleChange} required className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
+        </div>
+        <div className="space-y-2">
+          <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Künstler / Artist</label>
+          <input name="author" value={formData.author || ''} onChange={handleChange} className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
+        </div>
+        <div className="space-y-2">
+          <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Genre</label>
+          <input name="genre" value={formData.genre || ''} onChange={handleChange} className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
+        </div>
+        <div className="space-y-2">
+          <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Dauer (MM:SS)</label>
+          <input name="duration" value={formData.duration} onChange={handleChange} required className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
+        </div>
+        <div className="space-y-2">
+          <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Episode Typ</label>
+          <select name="episodeType" value={formData.episodeType} onChange={handleChange} className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none">
+            <option value="full">Full</option>
+            <option value="trailer">Trailer</option>
+            <option value="bonus">Bonus</option>
+          </select>
+        </div>
+      </div>
+      <div className="space-y-2">
+        <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Beschreibung</label>
+        <textarea name="description" value={formData.description} onChange={handleChange} required className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white h-32 focus:border-brand-accent outline-none resize-none" />
+      </div>
+      <div className="flex gap-4 pt-4">
+        <button type="submit" className="flex-1 py-4 bg-brand-accent text-black font-black uppercase tracking-widest rounded-2xl hover:bg-white transition-all shadow-xl">Speichern</button>
+        <button type="button" onClick={onCancel} className="flex-1 py-4 bg-white/5 border border-white/10 text-white font-black uppercase tracking-widest rounded-2xl hover:bg-white/10 transition-all">Abbrechen</button>
+      </div>
+    </form>
   );
 };
 
@@ -1208,64 +940,21 @@ const App = () => {
   const [userRole, setUserRole] = useState<UserRole>(UserRole.GUEST);
   const [episodes, setEpisodes] = useState<Episode[]>([]);
   const [artists, setArtists] = useState<Artist[]>([]);
-  const [seo, setSeo] = useState<SeoSettings | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   
   // Player state
   const [currentEpisode, setCurrentEpisode] = useState<Episode | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
 
-  const handleLogout = () => {
-    localStorage.removeItem('adminSessionStart');
-    setUserRole(UserRole.GUEST);
-  };
-  
-  // Session Management
-  useEffect(() => {
-    const checkSession = () => {
-      const sessionStart = localStorage.getItem('adminSessionStart');
-      if (sessionStart) {
-        const elapsed = Date.now() - parseInt(sessionStart, 10);
-        if (elapsed < 30 * 60 * 1000) {
-          setUserRole(UserRole.ADMIN);
-        } else {
-          handleLogout();
-        }
-      }
-    };
-
-    checkSession();
-    const interval = setInterval(checkSession, 60 * 1000); // Check every minute
-    return () => clearInterval(interval);
-  }, []);
-
-  // Load data
   useEffect(() => {
     const loadData = async () => {
-      setIsLoading(true);
-      try {
-        const [eps, arts, s] = await Promise.all([
-          api.getEpisodes(),
-          api.getArtists(),
-          api.getSeo()
-        ]);
-        setEpisodes(eps);
-        setArtists(arts);
-        setSeo(s);
-      } catch (e) {
-        console.error("Failed to load initial data, will rely on local/fallback.", e);
-        // Fallback to local data is handled within the api calls themselves
-        setEpisodes(await api.getEpisodes());
-        setArtists(await api.getArtists());
-        setSeo(await api.getSeo());
-      } finally {
-        setIsLoading(false);
-      }
+      setEpisodes(await api.getEpisodes());
+      setArtists(await api.getArtists());
+      setIsLoading(false);
     };
     loadData();
   }, []);
 
-  // Player handlers
   const handlePlay = (ep: Episode) => {
     if (currentEpisode?.id === ep.id) {
       setIsPlaying(!isPlaying);
@@ -1275,36 +964,18 @@ const App = () => {
     }
   };
 
-  const handleNext = () => {
-    if (!currentEpisode) return;
-    const idx = episodes.findIndex(e => e.id === currentEpisode.id);
-    if (idx !== -1 && idx > 0) {
-      setCurrentEpisode(episodes[idx - 1]);
-      setIsPlaying(true);
+  const handleSaveEpisode = async (ep: Episode, isNew: boolean) => {
+    const updated = await api.saveEpisode(ep, isNew);
+    setEpisodes(updated);
+  };
+
+  const handleDeleteEpisode = async (id: string) => {
+    if (window.confirm('Diese Episode wirklich löschen?')) {
+      const updated = await api.deleteEpisode(id);
+      setEpisodes(updated);
     }
   };
 
-  const handlePrev = () => {
-    if (!currentEpisode) return;
-    const idx = episodes.findIndex(e => e.id === currentEpisode.id);
-    if (idx !== -1 && idx < episodes.length - 1) {
-      setCurrentEpisode(episodes[idx + 1]);
-      setIsPlaying(true);
-    }
-  };
-
-  // SEO Update
-  useEffect(() => {
-    if (seo) {
-      document.title = seo.title;
-    }
-  }, [seo]);
-
-  const handleLogin = () => {
-    localStorage.setItem('adminSessionStart', Date.now().toString());
-    setUserRole(UserRole.ADMIN);
-  };
-  
   return (
     <HashRouter>
       <div className="font-sans text-gray-200 antialiased selection:bg-brand-accent selection:text-black bg-brand-dark min-h-screen">
@@ -1312,6 +983,7 @@ const App = () => {
 
         <Routes>
           <Route path="/" element={<HomePage episodes={episodes} onPlay={handlePlay} isLoading={isLoading} />} />
+          <Route path="/episode/:id" element={<EpisodeDetailPage episodes={episodes} onPlay={handlePlay} />} />
           <Route path="/artists" element={<ArtistsPage artists={artists} />} />
           <Route path="/faq" element={<FaqPage />} />
           <Route path="/kontakt" element={<ContactPage />} />
@@ -1320,29 +992,12 @@ const App = () => {
           <Route path="/datenschutz" element={<SimplePage title="Datenschutz" content={<p>Datenschutzerklärung...<br/>Wir nehmen den Schutz Ihrer Daten ernst.</p>} />} />
 
           {/* Admin Routes */}
-          <Route path="/admin" element={userRole === UserRole.ADMIN ? <Navigate to="/admin/dashboard" /> : <AdminLogin onLogin={handleLogin} />} />
-          <Route path="/admin/dashboard" element={userRole === UserRole.ADMIN && seo ? (
-             <AdminDashboard 
-                episodes={episodes} 
-                artists={artists} 
-                seo={seo} 
-                onUpdateEpisodes={setEpisodes}
-                onUpdateArtists={setArtists}
-                onUpdateSeo={setSeo}
-                onLogout={handleLogout}
-             />
-          ) : <Navigate to="/admin" />} />
+          <Route path="/admin" element={userRole === UserRole.ADMIN ? <Navigate to="/admin/dashboard" /> : <AdminLogin onLogin={() => setUserRole(UserRole.ADMIN)} />} />
+          <Route path="/admin/dashboard" element={userRole === UserRole.ADMIN ? <AdminDashboard episodes={episodes} artists={artists} onLogout={() => setUserRole(UserRole.GUEST)} onSaveEpisode={handleSaveEpisode} onDeleteEpisode={handleDeleteEpisode} /> : <Navigate to="/admin" />} />
         </Routes>
 
         <Footer />
-        <PlayerBar 
-          currentEpisode={currentEpisode} 
-          isPlaying={isPlaying} 
-          onPlayPause={() => setIsPlaying(!isPlaying)} 
-          onClose={() => { setIsPlaying(false); setCurrentEpisode(null); }}
-          onNext={handleNext}
-          onPrevious={handlePrev}
-        />
+        <PlayerBar currentEpisode={currentEpisode} isPlaying={isPlaying} onPlayPause={() => setIsPlaying(!isPlaying)} onClose={() => { setIsPlaying(false); setCurrentEpisode(null); }} />
       </div>
     </HashRouter>
   );

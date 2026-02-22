@@ -13,6 +13,7 @@ export interface Episode {
   episodeType?: 'full' | 'trailer' | 'bonus';
   explicit?: boolean;
   author?: string;
+  genre?: string;
   playCount?: number;
 }
 
@@ -50,4 +51,11 @@ export interface SeoSettings {
   ogDescription?: string;
   ogImageUrl?: string;
   siteUrl?: string;
+  // iTunes / Apple Podcast Specifics
+  itunesAuthor?: string;
+  itunesCategory?: string;
+  itunesExplicit?: boolean;
+  itunesOwnerName?: string;
+  itunesOwnerEmail?: string;
+  language?: string;
 }
