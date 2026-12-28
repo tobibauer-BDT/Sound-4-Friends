@@ -11,38 +11,6 @@ import { PodcastAdmin } from './components/PodcastAdmin';
 import type { PodcastData, PodcastShow } from './server/podcast';
 import { podcastMetadata } from './shared/metadata';
 
-// --- CONFIGURATION ---
-const N8N_API_URL = "https://n8n-bauerdt.duckdns.org/webhook/sound4friends-api";
-
-// Helper function for n8n calls
-const callN8n = async (action: string, payload: any = {}) => {
-  try {
-    const response = await fetch(N8N_API_URL, {
-      method: 'POST',
-      mode: 'cors',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ action, ...payload }),
-    });
-
-    if (!response.ok) {
-        const errorBody = await response.text();
-        console.error(`API Error (${response.status}) for action '${action}':`, errorBody);
-        throw new Error(`API call failed with status ${response.status}`);
-    }
-    
-    const text = await response.text();
-    if (!text) return null;
-    
-    return JSON.parse(text);
-
-  } catch (error) {
-    console.error(`Network or CORS error in action '${action}':`, error);
-    return null;
-  }
-};
-
 const api = {
   getPodcast: async (): Promise<PodcastData> => {
     let response: Response;
@@ -58,33 +26,9 @@ const api = {
     return response.json();
   },
 
-  getArtists: async (): Promise<Artist[]> => {
-    const data = await callN8n('get_artists');
-    if (Array.isArray(data)) {
-      localStorage.setItem('s4f-artists', JSON.stringify(data));
-      return data;
-    }
+  getArtists: (): Artist[] => {
     const localData = localStorage.getItem('s4f-artists');
     return localData ? JSON.parse(localData) : INITIAL_ARTISTS;
-  },
-
-  saveArtist: async (artist: Artist, isNew: boolean): Promise<Artist[]> => {
-    const localArtists = await api.getArtists();
-    const updatedArtists = isNew
-      ? [{ ...artist, id: artist.id || Date.now().toString() }, ...localArtists]
-      : localArtists.map(a => a.id === artist.id ? artist : a);
-    
-    localStorage.setItem('s4f-artists', JSON.stringify(updatedArtists));
-    callN8n('save_artist', { artist, isNew }).catch(err => console.error("Sync failed for saveArtist:", err));
-    return updatedArtists;
-  },
-
-  deleteArtist: async (id: string): Promise<Artist[]> => {
-    const localArtists = await api.getArtists();
-    const updatedArtists = localArtists.filter(a => a.id !== id);
-    localStorage.setItem('s4f-artists', JSON.stringify(updatedArtists));
-    callN8n('delete_artist', { id }).catch(err => console.error("Sync failed for deleteArtist:", err));
-    return updatedArtists;
   },
 };
 
@@ -705,7 +649,7 @@ const App = () => {
       } finally {
         setIsLoading(false);
       }
-      setArtists(await api.getArtists());
+      setArtists(api.getArtists());
     };
     loadData();
   }, []);
