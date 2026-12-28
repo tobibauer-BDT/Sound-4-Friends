@@ -44,18 +44,25 @@ test('feed escapes XML and emits actual enclosure metadata and stable GUID', () 
   assert.match(withArtwork.xml, /<itunes:image href="https:\/\/example.com\/feed.jpg" \/>/);
 });
 
-test('configured www domain is canonical without changing existing feed GUIDs', async () => {
+test('configured root domain is canonical without changing existing feed GUIDs', async () => {
   const configured: unknown = JSON.parse(await readFile(new URL('../data/podcast.json', import.meta.url), 'utf8'));
   validatePodcastData(configured);
   const html = renderPage('<html><head><title>Old</title></head><body><div id="root"></div></body></html>', configured, configured.episodes.find(ep => ep.id === 'ep-027'));
   const feed = generateFeed(configured).xml;
 
-  assert.match(html, /rel="canonical" href="https:\/\/www\.sound4friends\.de\/episode\/ep-027"/);
-  assert.match(html, /property="og:image" content="https:\/\/www\.sound4friends\.de\/og\/episode\/ep-027\.jpg"/);
-  assert.match(renderSitemap(configured), /<loc>https:\/\/www\.sound4friends\.de\/episode\/ep-027<\/loc>/);
-  assert.match(feed, /href="https:\/\/www\.sound4friends\.de\/feed\.rss"/);
+  assert.match(html, /rel="canonical" href="https:\/\/sound4friends\.de\/episode\/ep-027"/);
+  assert.match(html, /property="og:image" content="https:\/\/sound4friends\.de\/og\/episode\/ep-027\.jpg"/);
+  assert.match(renderSitemap(configured), /<loc>https:\/\/sound4friends\.de\/episode\/ep-027<\/loc>/);
+  assert.match(feed, /href="https:\/\/sound4friends\.de\/feed\.rss"/);
   assert.match(feed, /<guid isPermaLink="false">sound4friends\.de:ep-027<\/guid>/);
   assert.match(feed, /<guid isPermaLink="false">sound4friends\.de:ep-026<\/guid>/);
+});
+
+test('local upload covers use the serving origin without changing structured metadata', () => {
+  const local = { ...data, show: { ...data.show, imageUrl: 'https://sound4friends.de/Uploads/images/cover.jpg?size=1' } };
+  const html = renderPage('<html><head><title>Old</title></head><body><div id="root"></div></body></html>', local);
+  assert.match(html, /<img src="\/Uploads\/images\/cover\.jpg\?size=1"/);
+  assert.match(html, /"image":"https:\/\/sound4friends\.de\/Uploads\/images\/cover\.jpg\?size=1"/);
 });
 
 test('feed excludes incomplete, mismatched and duplicate media without hiding reasons', () => {

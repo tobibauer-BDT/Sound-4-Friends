@@ -9,6 +9,10 @@ export function renderPage(template: string, data: PodcastData, episode?: Episod
   const { show } = data;
   const base = show.siteUrl.replace(/\/+$/, '');
   const { url, title, description, socialDescription, image, socialImage, locale, structured } = podcastMetadata(show, episode);
+  const imageUrl = new URL(image);
+  const bodyImage = imageUrl.origin === new URL(show.siteUrl).origin && imageUrl.pathname.startsWith('/Uploads/')
+    ? `${imageUrl.pathname}${imageUrl.search}${imageUrl.hash}`
+    : image;
   const meta = `
     <meta name="description" content="${escape(description)}" />
     <link rel="canonical" href="${escape(url)}" />
@@ -31,8 +35,8 @@ export function renderPage(template: string, data: PodcastData, episode?: Episod
     <meta name="twitter:image:alt" content="${escape(title)}" />
     <script type="application/ld+json">${JSON.stringify(structured).replace(/</g, '\\u003c')}</script>`;
   const body = episode
-    ? `<main><h1>${escape(episode.title)}</h1><p>${escape(episode.description)}</p><img src="${escape(image)}" alt="${escape(episode.title)}" />${episode.date ? `<p>${escape(episode.date)}</p>` : ''}${episode.audioUrl ? `<audio controls src="${escape(episode.audioUrl)}"></audio>` : '<p>Audio nicht verfügbar.</p>'}<p><a href="/">Alle Folgen</a></p></main>`
-    : `<main><h1>${escape(show.title)}</h1><p>${escape(show.description)}</p><img src="${escape(image)}" alt="${escape(show.title)}" /><h2>Alle Folgen</h2><ul>${data.episodes.map(ep => `<li><a href="/episode/${encodeURIComponent(ep.id)}">${escape(ep.title)}</a> – ${escape(ep.description)}</li>`).join('')}</ul><a href="/feed.rss">RSS-Feed</a></main>`;
+    ? `<main><h1>${escape(episode.title)}</h1><p>${escape(episode.description)}</p><img src="${escape(bodyImage)}" alt="${escape(episode.title)}" />${episode.date ? `<p>${escape(episode.date)}</p>` : ''}${episode.audioUrl ? `<audio controls src="${escape(episode.audioUrl)}"></audio>` : '<p>Audio nicht verfügbar.</p>'}<p><a href="/">Alle Folgen</a></p></main>`
+    : `<main><h1>${escape(show.title)}</h1><p>${escape(show.description)}</p><img src="${escape(bodyImage)}" alt="${escape(show.title)}" /><h2>Alle Folgen</h2><ul>${data.episodes.map(ep => `<li><a href="/episode/${encodeURIComponent(ep.id)}">${escape(ep.title)}</a> – ${escape(ep.description)}</li>`).join('')}</ul><a href="/feed.rss">RSS-Feed</a></main>`;
   return template
     .replace(/<title>[^<]*<\/title>/, `<title>${escape(title)}</title>`)
     .replace('</head>', `${meta}\n</head>`)
