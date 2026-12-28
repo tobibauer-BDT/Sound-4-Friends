@@ -3,8 +3,11 @@ export interface Episode {
   id: string;
   title: string;
   description: string;
-  audioUrl: string; // URL to MP3
+  audioUrl: string;
+  audioType?: 'audio/mpeg' | 'audio/mp4' | 'audio/aac';
+  audioBytes?: number;
   imageUrl: string;
+  feedImageUrl?: string;
   date: string;
   duration: string;
   // Apple Podcast Specifics & Stats

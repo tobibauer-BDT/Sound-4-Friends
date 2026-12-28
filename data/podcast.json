@@ -1,0 +1,60 @@
+{
+  "show": {
+    "title": "Sound4Friends – Der Podcast",
+    "description": "B2B-Sessions, Club-Vibes und elektronische Musik direkt in deine Ohren.",
+    "siteUrl": "https://sound4friends.de",
+    "imageUrl": "https://sound4friends.de/Uploads/images/podcast-cover.jpg",
+    "language": "de",
+    "author": "Sound4Friends",
+    "category": "Music",
+    "explicit": false
+  },
+  "episodes": [
+    {
+      "id": "ep-029",
+      "title": "Sound4Friends Podcast #029",
+      "description": "Tobi Bauer – Geburtstag Stelli Privat.",
+      "audioUrl": "https://s4f.bauer-dt.de/upload/audio/29_Tobi_Bauer_-_Geburtstag_Stelli_Privat.wav",
+      "imageUrl": "https://s4f.bauer-dt.de/upload/episoden/sound_4_friends_29.jpg",
+      "date": "",
+      "duration": "",
+      "episodeNumber": 29
+    },
+    {
+      "id": "ep-028",
+      "title": "Sound4Friends Podcast #028",
+      "description": "Tobi vernünftig b2b FBN.",
+      "audioUrl": "https://s4f.bauer-dt.de/upload/audio/28_Tobi_vern%C3%BCnftig_b2b_FBN_der_ko_wenner_will.wav",
+      "imageUrl": "https://s4f.bauer-dt.de/upload/episoden/sound_4_friends_28.jpg",
+      "date": "",
+      "duration": "",
+      "episodeNumber": 28
+    },
+    {
+      "id": "ep-027",
+      "title": "Sound4Friends Podcast #027",
+      "description": "Tobi Bauer – Sound4Friends Session.",
+      "audioUrl": "https://s4f.bauer-dt.de/upload/audio/27_Tobi-Bauer_Sound_4_Friends_2025-05-23.mp3",
+      "imageUrl": "https://s4f.bauer-dt.de/upload/episoden/sound_4_friends_27.jpg",
+      "date": "2025-05-23",
+      "duration": "",
+      "episodeNumber": 27,
+      "author": "Tobi Bauer",
+      "audioType": "audio/mpeg",
+      "audioBytes": 377065064
+    },
+    {
+      "id": "ep-026",
+      "title": "Sound4Friends Podcast #026",
+      "description": "Tobi b2b FBN – Sound4Friends vom 09. Dezember 2023.",
+      "audioUrl": "https://s4f.bauer-dt.de/upload/audio/26_Tobi_b2b_FBN_Sound_4_Friends_09-12-2023.mp3",
+      "imageUrl": "https://s4f.bauer-dt.de/upload/episoden/sound_4_friends_26.jpg",
+      "date": "2023-12-09",
+      "duration": "",
+      "episodeNumber": 26,
+      "author": "Tobi b2b FBN",
+      "audioType": "audio/mpeg",
+      "audioBytes": 175430064
+    }
+  ]
+}

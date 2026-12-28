@@ -1,21 +1,15 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { HashRouter, Routes, Route, Link, useLocation, Navigate, useParams } from 'react-router-dom';
-import { 
-  Play, Pause, Menu, X, Instagram, Music, Rss, Mic2, 
-  Mail, CheckCircle, Trash2, LogOut, LayoutDashboard, Copy, 
-  SkipBack, SkipForward, Volume2, VolumeX, ExternalLink, 
-  Loader2, Download, Share2, Edit, BarChart3, Users, 
-  Save, ArrowLeft, Eye, Repeat, Repeat1, Square, Settings,
-  Type as FontIcon, Calendar, Clock, Image as ImageIcon, Music2, AlertCircle,
-  FileCode, Terminal, ChevronRight, UploadCloud, FileAudio, FileWarning,
-  UserPlus, UserCog, Camera, BarChart, TrendingUp, CalendarDays, Activity,
-  Globe, Search, Info, AlertTriangle, ShieldCheck, RefreshCw, Sparkles,
-  Link as LinkIcon, Facebook, Twitter, MessageCircle, Send, Radio, Wand2
+import { BrowserRouter, Routes, Route, Link, useLocation, useParams } from 'react-router-dom';
+import {
+  Play, Pause, Menu, X, Instagram, Music, Mic2, Mail, SkipBack, SkipForward,
+  Volume2, VolumeX, Loader2, Share2, ArrowLeft, Music2, AlertCircle, Facebook, Twitter
 } from 'lucide-react';
-import * as mm from 'music-metadata-browser';
-import { Episode, Artist, FaqItem, UserRole, SeoSettings } from './types';
-import { INITIAL_EPISODES, ARTISTS as INITIAL_ARTISTS, FAQS, IMAGES } from './constants';
+import { Episode, Artist, UserRole } from './types';
+import { ARTISTS as INITIAL_ARTISTS, FAQS, IMAGES } from './constants';
+import { PodcastAdmin } from './components/PodcastAdmin';
+import type { PodcastData, PodcastShow } from './server/podcast';
+import { podcastMetadata } from './shared/metadata';
 
 // --- CONFIGURATION ---
 const N8N_API_URL = "https://n8n-bauerdt.duckdns.org/webhook/sound4friends-api";
@@ -50,33 +44,18 @@ const callN8n = async (action: string, payload: any = {}) => {
 };
 
 const api = {
-  getEpisodes: async (): Promise<Episode[]> => {
-    const data = await callN8n('get_episodes');
-    if (Array.isArray(data)) {
-      localStorage.setItem('s4f-episodes', JSON.stringify(data));
-      return data;
+  getPodcast: async (): Promise<PodcastData> => {
+    let response: Response;
+    try {
+      response = await fetch('/api/podcast');
+    } catch {
+      throw new Error('Der Podcastserver ist nicht erreichbar. Bitte prüfe, ob er gestartet ist.');
     }
-    const localData = localStorage.getItem('s4f-episodes');
-    return localData ? JSON.parse(localData) : INITIAL_EPISODES;
-  },
-
-  saveEpisode: async (episode: Episode, isNew: boolean): Promise<Episode[]> => {
-    const localEpisodes = await api.getEpisodes();
-    const updatedEpisodes = isNew
-      ? [{ ...episode, id: episode.id || Date.now().toString() }, ...localEpisodes]
-      : localEpisodes.map(e => e.id === episode.id ? episode : e);
-    
-    localStorage.setItem('s4f-episodes', JSON.stringify(updatedEpisodes));
-    callN8n('save_episode', { episode, isNew }).catch(err => console.error("Sync failed for saveEpisode:", err));
-    return updatedEpisodes;
-  },
-
-  deleteEpisode: async (id: string): Promise<Episode[]> => {
-    const localEpisodes = await api.getEpisodes();
-    const updatedEpisodes = localEpisodes.filter(e => e.id !== id);
-    localStorage.setItem('s4f-episodes', JSON.stringify(updatedEpisodes));
-    callN8n('delete_episode', { id }).catch(err => console.error("Sync failed for deleteEpisode:", err));
-    return updatedEpisodes;
+    if (!response.ok) throw new Error(`Podcastdaten konnten nicht geladen werden (${response.status}).`);
+    if (!response.headers.get('content-type')?.includes('application/json')) {
+      throw new Error('Der Podcastserver ist veraltet. Bitte den Entwicklungsserver neu starten.');
+    }
+    return response.json();
   },
 
   getArtists: async (): Promise<Artist[]> => {
@@ -107,58 +86,6 @@ const api = {
     callN8n('delete_artist', { id }).catch(err => console.error("Sync failed for deleteArtist:", err));
     return updatedArtists;
   },
-
-  getSeo: async (): Promise<SeoSettings> => {
-    const data = await callN8n('get_seo');
-    const settings = Array.isArray(data) && data.length > 0 ? data[0] : null;
-    if (settings && settings.title) {
-      localStorage.setItem('s4f-seo', JSON.stringify(settings));
-      return settings;
-    }
-    
-    const localData = localStorage.getItem('s4f-seo');
-    if (localData) {
-      return JSON.parse(localData);
-    }
-
-    return {
-      title: 'Sound4Friends – Der Podcast',
-      description: 'Der Podcast für elektronische Musik. Jeden Monat neu, direkt aus dem Club in deine Ohren.',
-      keywords: 'Podcast, Techno, House, Berlin, Nightlife',
-      mainCoverUrl: IMAGES.LOGO_SQUARE,
-      ogTitle: 'Sound4Friends – Der Podcast',
-      ogDescription: 'Der Podcast für elektronische Musik. Jeden Monat neu, direkt aus dem Club in deine Ohren.',
-      ogImageUrl: IMAGES.LOGO_SQUARE,
-      siteUrl: 'https://sound4friends.de'
-    };
-  },
-
-  saveSeo: async (settings: SeoSettings): Promise<SeoSettings> => {
-    localStorage.setItem('s4f-seo', JSON.stringify(settings));
-    callN8n('save_seo', { settings }).catch(err => console.error("Sync failed for saveSeo:", err));
-    return settings;
-  },
-
-  generateAiSeo: async (field: string, currentContent: string): Promise<string> => {
-    const data = await callN8n('generate_ai_seo', { field, content: currentContent });
-    return data?.result || currentContent;
-  },
-
-  saveRss: async (rssContent: string): Promise<boolean> => {
-    try {
-      const response = await fetch('/api/save-rss', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ rssContent }),
-      });
-      return response.ok;
-    } catch (error) {
-      console.error("Error calling save-rss API:", error);
-      return false;
-    }
-  }
 };
 
 // --- HELPERS ---
@@ -170,6 +97,75 @@ const formatTime = (seconds: number) => {
 };
 
 // --- COMPONENTS ---
+
+const PageMetadata = ({ show, episodes }: { show: PodcastShow | null; episodes: Episode[] }) => {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    if (!show) return;
+    const match = /^\/episode\/([a-zA-Z0-9_-]+)\/?$/.exec(pathname);
+    const episode = match ? episodes.find(ep => ep.id === match[1]) : undefined;
+    if (pathname !== '/' && !episode) {
+      document.title = show.title;
+      document.querySelector('link[rel="canonical"]')?.remove();
+      document.querySelector('script[type="application/ld+json"]')?.remove();
+      let robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+      if (!robots) {
+        robots = document.createElement('meta');
+        robots.name = 'robots';
+        document.head.appendChild(robots);
+      }
+      robots.content = 'noindex';
+      return;
+    }
+
+    document.querySelector('meta[name="robots"]')?.remove();
+    const metadata = podcastMetadata(show, episode);
+    document.title = metadata.title;
+    let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = metadata.url;
+    const setMeta = (attribute: 'name' | 'property', name: string, value: string) => {
+      let tag = document.querySelector<HTMLMetaElement>(`meta[${attribute}="${name}"]`);
+      if (!tag) {
+        tag = document.createElement('meta');
+        tag.setAttribute(attribute, name);
+        document.head.appendChild(tag);
+      }
+      tag.content = value;
+    };
+    setMeta('name', 'description', metadata.description);
+    setMeta('property', 'og:title', metadata.title);
+    setMeta('property', 'og:description', metadata.socialDescription);
+    setMeta('property', 'og:url', metadata.url);
+    setMeta('property', 'og:image', metadata.socialImage);
+    setMeta('property', 'og:image:width', '1200');
+    setMeta('property', 'og:image:height', '630');
+    setMeta('property', 'og:image:type', 'image/jpeg');
+    setMeta('property', 'og:image:alt', metadata.title);
+    setMeta('property', 'og:site_name', show.title);
+    setMeta('property', 'og:locale', metadata.locale);
+    setMeta('property', 'og:type', 'website');
+    setMeta('name', 'twitter:card', 'summary_large_image');
+    setMeta('name', 'twitter:title', metadata.title);
+    setMeta('name', 'twitter:description', metadata.socialDescription);
+    setMeta('name', 'twitter:image', metadata.socialImage);
+    setMeta('name', 'twitter:image:alt', metadata.title);
+    let structured = document.querySelector<HTMLScriptElement>('script[type="application/ld+json"]');
+    if (!structured) {
+      structured = document.createElement('script');
+      structured.type = 'application/ld+json';
+      document.head.appendChild(structured);
+    }
+    structured.textContent = JSON.stringify(metadata.structured);
+  }, [show, episodes, pathname]);
+
+  return null;
+};
 
 // 1. Navigation
 const Navbar = ({ userRole }: { userRole: UserRole }) => {
@@ -197,7 +193,7 @@ const Navbar = ({ userRole }: { userRole: UserRole }) => {
     <nav className={`fixed w-full z-50 transition-all duration-300 ${isScrolled ? 'bg-brand-dark/95 backdrop-blur-xl shadow-lg border-b border-white/5 py-2' : 'bg-brand-dark/40 backdrop-blur-sm border-b border-transparent py-4'}`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-20">
-          <Link to="/"><div className="text-2xl font-black tracking-tighter text-white italic transition-transform hover:scale-105">SOUND<span className="text-brand-accent">4</span>FRIENDS</div></Link>
+          <Link to="/"><img src={IMAGES.LOGO_WIDE} alt="Sound4Friends – Startseite" className="h-10 w-auto transition-transform hover:scale-105" /></Link>
           <div className="hidden md:block">
             <div className="ml-10 flex items-baseline space-x-8">
               {navLinks.map((link) => (
@@ -232,7 +228,7 @@ const Footer = () => (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
         <div className="col-span-1 md:col-span-2 space-y-4">
-           <div className="text-3xl font-black tracking-tighter text-white italic">SOUND<span className="text-brand-accent">4</span>FRIENDS</div>
+           <img src={IMAGES.LOGO_WIDE} alt="Sound4Friends" className="h-12 w-auto" />
            <p className="text-gray-400 text-sm max-w-sm">Der Podcast für elektronische Musik. Jeden Monat neu, direkt aus dem Club in deine Ohren.</p>
         </div>
         <div>
@@ -352,62 +348,152 @@ const PlayerBar = ({ currentEpisode, isPlaying, onPlayPause, onClose, onNext, on
 
 // --- PAGES ---
 const HomePage = ({ episodes, onPlay, isLoading }: { episodes: Episode[], onPlay: (ep: Episode) => void, isLoading: boolean }) => {
+  const sortedEpisodes = useMemo(
+    () => [...episodes].sort((a, b) => (b.episodeNumber || 0) - (a.episodeNumber || 0)),
+    [episodes]
+  );
+  const featuredEpisode = sortedEpisodes.find(ep => ep.audioUrl) || sortedEpisodes[0];
+
+  if (isLoading) {
+    return (
+      <main className="min-h-screen bg-[#080808] flex items-center justify-center">
+        <Loader2 className="animate-spin text-brand-accent" size={40} />
+      </main>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-brand-dark">
-      <section className="relative h-[80vh] flex items-center justify-center overflow-hidden">
-         <div className="absolute inset-0 bg-black">
-            <img src={IMAGES.HERO_1} className="w-full h-full object-cover opacity-30 animate-ken-burns" />
-            <div className="absolute inset-0 bg-gradient-to-t from-brand-dark"></div>
-         </div>
-         <div className="relative z-10 text-center px-4 max-w-4xl animate-fade-in-up">
-            <span className="text-brand-accent font-black tracking-[0.4em] text-xs mb-6 block uppercase">Sound4Friends Podcast</span>
-            <h1 className="text-6xl md:text-8xl font-black text-white italic tracking-tighter mb-8">DEEP <span className="text-brand-accent">TECHNO</span> VIBES</h1>
-            <p className="text-gray-400 text-lg md:text-xl font-light mb-10 max-w-2xl mx-auto">Tauche ein in die Welt der elektronischen Musik. Jeden Monat neu, direkt aus dem Studio in deine Ohren.</p>
-            <div className="flex wrap justify-center gap-4">
-               <button onClick={() => episodes.length && onPlay(episodes[0])} className="px-10 py-4 bg-brand-accent text-black font-black uppercase tracking-widest hover:bg-white transition-all rounded-full shadow-xl">Jetzt Hören</button>
-               <Link to="/artists" className="px-10 py-4 bg-white/5 border border-white/10 text-white font-black uppercase tracking-widest hover:bg-white/10 transition-all rounded-full backdrop-blur-md">Alle Artists</Link>
+    <main className="min-h-screen bg-[#080808]">
+      <section className="relative min-h-[72vh] pt-28 flex items-end overflow-hidden">
+        <img src={IMAGES.HEADER} alt="" className="absolute inset-0 h-full w-full object-cover opacity-35" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black via-black/75 to-black/20" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-transparent to-black/20" />
+        <div className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-8 pb-12 md:pb-16">
+          <div className="grid lg:grid-cols-[minmax(0,1fr)_360px] items-end gap-10">
+            <div className="animate-fade-in-up">
+              <img src={IMAGES.LOGO_WIDE} alt="Sound4Friends" className="h-12 md:h-16 w-auto mb-8" />
+              <p className="text-brand-accent text-xs md:text-sm font-black uppercase tracking-[0.38em] mb-5">Electronic Music Podcast</p>
+              <h1 className="text-5xl sm:text-6xl md:text-8xl font-black text-white italic leading-[0.85] tracking-tighter uppercase mb-7">
+                Sound.<br /><span className="text-brand-accent">Friends.</span>
+              </h1>
+              <p className="max-w-xl text-gray-300 text-base md:text-lg leading-relaxed">
+                B2B-Sessions, Club-Vibes und elektronische Musik direkt in deine Ohren.
+              </p>
             </div>
-         </div>
+            <div className="hidden lg:block">
+              <img
+                src={sortedEpisodes[0]?.imageUrl || IMAGES.MAIN_COVER}
+                alt={sortedEpisodes[0]?.title || "Sound4Friends"}
+                className="w-full aspect-square rounded-[28px] object-cover shadow-[0_30px_80px_rgba(0,0,0,0.55)] border border-white/10"
+              />
+            </div>
+          </div>
+        </div>
       </section>
 
-      <section className="py-24 px-4 max-w-7xl mx-auto">
-        <h2 className="text-4xl font-black text-white italic uppercase mb-16">Letzte Folgen</h2>
-        {isLoading ? (
-          <div className="flex justify-center py-20"><Loader2 className="animate-spin text-brand-accent" size={40} /></div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {episodes.map((ep) => (
-              <div key={ep.id} className="group bg-brand-card rounded-2xl border border-white/5 overflow-hidden hover:border-brand-accent/50 transition-all shadow-2xl">
-                <div className="relative aspect-square overflow-hidden bg-black">
-                   <img src={ep.imageUrl} className="w-full h-full object-cover opacity-80 group-hover:scale-110 transition-all duration-700" />
-                   <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                     <button onClick={() => onPlay(ep)} className="w-20 h-20 rounded-full bg-brand-accent text-black flex items-center justify-center transform scale-90 group-hover:scale-100 transition-all"><Play size={40} fill="currentColor" /></button>
-                   </div>
-                   <div className="absolute bottom-4 left-4"><span className="bg-black/80 backdrop-blur-md text-white text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full border border-white/10">{ep.duration}</span></div>
+      {featuredEpisode && (
+        <section className="px-5 sm:px-8 -mt-2 relative z-20">
+          <div className="max-w-7xl mx-auto">
+            <div className="grid md:grid-cols-[180px_minmax(0,1fr)] lg:grid-cols-[220px_minmax(0,1fr)] gap-6 md:gap-8 items-center bg-[#111]/95 backdrop-blur-xl border border-white/10 rounded-[28px] p-5 md:p-7 shadow-2xl">
+              <img src={featuredEpisode.imageUrl} alt={featuredEpisode.title} className="w-full aspect-square rounded-2xl object-cover" />
+              <div className="min-w-0">
+                <div className="flex items-center gap-3 mb-3">
+                  <span className="text-brand-accent text-[10px] font-black uppercase tracking-[0.28em]">Aktuelle Folge</span>
+                  {featuredEpisode.episodeNumber && <span className="text-gray-600 text-[10px] font-bold">#{featuredEpisode.episodeNumber}</span>}
                 </div>
-                <div className="p-8">
-                   <div className="text-brand-accent text-[10px] font-black uppercase tracking-[0.2em] mb-3">{ep.date}</div>
-                   <Link to={`/episode/${ep.id}`} className="block group/title">
-                     <h3 className="text-xl font-bold text-white mb-4 line-clamp-1 group-hover/title:text-brand-accent transition-colors">{ep.title}</h3>
-                   </Link>
-                   <p className="text-gray-500 text-sm line-clamp-2 mb-8">{ep.description}</p>
-                   <div className="flex gap-3">
-                     <button onClick={() => onPlay(ep)} className="flex-1 py-4 bg-brand-accent text-black font-bold uppercase tracking-widest text-xs rounded-xl hover:bg-white transition-all">Abspielen</button>
-                     <Link to={`/episode/${ep.id}`} className="flex-1 py-4 bg-white/5 border border-white/10 text-white font-bold uppercase tracking-widest text-xs rounded-xl hover:bg-white/10 transition-all text-center flex items-center justify-center">Details</Link>
-                   </div>
-                </div>
+                <h2 className="text-2xl md:text-4xl font-black text-white uppercase italic tracking-tight mb-3 truncate">{featuredEpisode.title}</h2>
+                <p className="text-gray-400 text-sm md:text-base leading-relaxed mb-6 line-clamp-2">{featuredEpisode.description}</p>
+                {featuredEpisode.audioUrl ? (
+                  <button onClick={() => onPlay(featuredEpisode)} className="inline-flex items-center gap-3 px-7 py-4 rounded-full bg-brand-accent text-black text-xs font-black uppercase tracking-widest hover:bg-white transition-colors">
+                    <Play size={18} fill="currentColor" /> Jetzt hören
+                  </button>
+                ) : (
+                  <span className="inline-flex items-center px-6 py-3 rounded-full border border-white/10 text-gray-500 text-xs font-black uppercase tracking-widest">Audio folgt</span>
+                )}
               </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className="px-5 sm:px-8 py-20 md:py-24">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex items-end justify-between mb-8 border-b border-white/10 pb-5">
+            <div>
+              <p className="text-brand-accent text-[10px] font-black uppercase tracking-[0.32em] mb-2">Archiv</p>
+              <h2 className="text-3xl md:text-5xl font-black text-white uppercase italic tracking-tight">Alle Folgen</h2>
+            </div>
+            <span className="text-gray-600 text-xs font-bold uppercase tracking-widest">{sortedEpisodes.length} Episoden</span>
+          </div>
+          <div className="divide-y divide-white/10">
+            {sortedEpisodes.map((ep) => (
+              <article key={ep.id} className="group grid grid-cols-[72px_minmax(0,1fr)_48px] md:grid-cols-[96px_minmax(0,1fr)_160px_48px] gap-4 md:gap-6 items-center py-5 md:py-7">
+                <Link to={`/episode/${ep.id}`} className="block aspect-square overflow-hidden rounded-xl bg-black border border-white/5">
+                  <img src={ep.imageUrl} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                </Link>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-3 mb-1.5">
+                    <span className="text-brand-accent text-[10px] font-black uppercase tracking-[0.22em]">Folge {ep.episodeNumber || "–"}</span>
+                    {ep.date && <span className="text-gray-600 text-[10px]">{ep.date}</span>}
+                  </div>
+                  <Link to={`/episode/${ep.id}`}><h3 className="text-base md:text-xl font-bold text-white truncate group-hover:text-brand-accent transition-colors">{ep.title}</h3></Link>
+                  <p className="hidden md:block text-gray-500 text-sm mt-2 line-clamp-1">{ep.description}</p>
+                </div>
+                <div className="hidden md:flex justify-end items-center">
+                  {ep.duration ? <span className="text-gray-500 text-xs font-mono">{ep.duration}</span> : <span className="text-gray-700 text-[10px] uppercase font-bold">{ep.audioUrl ? "Verfügbar" : "Demnächst"}</span>}
+                </div>
+                {ep.audioUrl ? (
+                  <button onClick={() => onPlay(ep)} className="w-11 h-11 md:w-12 md:h-12 rounded-full border border-white/10 bg-white/5 text-white flex items-center justify-center hover:bg-brand-accent hover:border-brand-accent hover:text-black transition-all" aria-label={`${ep.title} abspielen`}>
+                    <Play size={18} fill="currentColor" />
+                  </button>
+                ) : (
+                  <div className="w-11 h-11 md:w-12 md:h-12 rounded-full border border-white/5 text-gray-700 flex items-center justify-center"><Play size={16} /></div>
+                )}
+              </article>
             ))}
           </div>
-        )}
+        </div>
       </section>
-    </div>
+    </main>
   );
 };
 
-const EpisodeDetailPage = ({ episodes, onPlay }: { episodes: Episode[], onPlay: (ep: Episode) => void }) => {
+const EpisodeDetailPage = ({ episodes, show, onPlay, isLoading }: { episodes: Episode[], show: PodcastShow | null, onPlay: (ep: Episode) => void, isLoading: boolean }) => {
   const { id } = useParams<{ id: string }>();
   const episode = episodes.find(e => e.id === id);
+  const [shareLabel, setShareLabel] = useState('Teilen');
+  const shareTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(shareTimer.current), []);
+
+  const shareEpisode = () => {
+    if (!show || !episode) return;
+    const metadata = podcastMetadata(show, episode);
+    const finish = (label: string) => {
+      setShareLabel(label);
+      window.clearTimeout(shareTimer.current);
+      shareTimer.current = window.setTimeout(() => setShareLabel('Teilen'), 2000);
+    };
+    const copyLink = async () => {
+      try {
+        await navigator.clipboard.writeText(metadata.url);
+        finish('Link kopiert');
+      } catch {
+        finish('Link nicht kopiert');
+      }
+    };
+    if (!navigator.share) {
+      void copyLink();
+      return;
+    }
+    navigator.share({ title: metadata.title, text: metadata.socialDescription, url: metadata.url })
+      .catch(error => {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        void copyLink();
+      });
+  };
+
+  if (isLoading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="animate-spin text-brand-accent" size={40} /></div>;
 
   if (!episode) {
     return (
@@ -432,9 +518,11 @@ const EpisodeDetailPage = ({ episodes, onPlay }: { episodes: Episode[], onPlay: 
               <div className="relative aspect-square rounded-[40px] overflow-hidden shadow-3xl border border-white/10">
                 <img src={episode.imageUrl} className="w-full h-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
-                <button 
+                <button
                   onClick={() => onPlay(episode)}
-                  className="absolute bottom-8 right-8 w-20 h-20 rounded-full bg-brand-accent text-black flex items-center justify-center shadow-2xl hover:scale-110 transition-transform"
+                  disabled={!episode.audioUrl}
+                  aria-label="Folge abspielen"
+                  className="absolute bottom-8 right-8 w-20 h-20 rounded-full bg-brand-accent text-black flex items-center justify-center shadow-2xl hover:scale-110 transition-transform disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Play size={32} fill="currentColor" className="ml-1" />
                 </button>
@@ -466,11 +554,17 @@ const EpisodeDetailPage = ({ episodes, onPlay }: { episodes: Episode[], onPlay: 
             </h1>
             
             <div className="flex flex-wrap gap-4 mb-12">
-              <button onClick={() => onPlay(episode)} className="px-8 py-4 bg-brand-accent text-black font-black uppercase tracking-widest rounded-full hover:bg-white transition-all shadow-xl flex items-center gap-2">
-                <Play size={20} fill="currentColor" /> Jetzt abspielen
+              <button onClick={() => onPlay(episode)} disabled={!episode.audioUrl} className="px-8 py-4 bg-brand-accent text-black font-black uppercase tracking-widest rounded-full hover:bg-white transition-all shadow-xl flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
+                <Play size={20} fill="currentColor" /> {episode.audioUrl ? 'Jetzt abspielen' : 'Audio nicht verfügbar'}
               </button>
-              <button className="px-8 py-4 bg-white/5 border border-white/10 text-white font-black uppercase tracking-widest rounded-full hover:bg-white/10 transition-all flex items-center gap-2">
-                <Share2 size={20} /> Teilen
+              <button
+                type="button"
+                onClick={shareEpisode}
+                disabled={!show}
+                aria-live="polite"
+                className="px-8 py-4 bg-white/5 border border-white/10 text-white font-black uppercase tracking-widest rounded-full hover:bg-white/10 transition-all flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <Share2 size={20} /> {shareLabel}
               </button>
             </div>
 
@@ -582,365 +676,14 @@ const SimplePage = ({ title, content }: { title: string, content: React.ReactNod
   <div className="pt-40 pb-24 px-4 min-h-screen bg-brand-dark"><div className="max-w-3xl mx-auto"><h1 className="text-4xl font-black text-white mb-10 italic uppercase border-b border-white/5 pb-6">{title}</h1><div className="prose prose-invert prose-lg text-gray-400">{content}</div></div></div>
 );
 
-// --- ADMIN DASHBOARD ---
-const AdminLogin = ({ onLogin }: { onLogin: () => void }) => {
-  const [user, setUser] = useState('');
-  const [pass, setPass] = useState('');
-  return (
-    <div className="min-h-screen bg-black flex flex-col items-center justify-center p-4">
-      <Link to="/" className="mb-12 text-gray-500 hover:text-white flex items-center text-sm font-bold uppercase tracking-widest transition-colors"><ArrowLeft size={16} className="mr-2"/> Zur Startseite</Link>
-      <div className="w-full max-w-md bg-brand-gray p-10 rounded-[40px] border border-white/5 shadow-2xl">
-         <h2 className="text-2xl font-black text-white italic mb-10 text-center uppercase">Admin Login</h2>
-         <form onSubmit={(e) => { e.preventDefault(); if (user==='admin' && pass==='password') onLogin(); }} className="space-y-6">
-            <input value={user} onChange={e=>setUser(e.target.value)} placeholder="Benutzername" className="w-full bg-black border border-white/5 rounded-2xl p-5 text-white focus:border-brand-accent outline-none" />
-            <input value={pass} onChange={e=>setPass(e.target.value)} type="password" placeholder="Passwort" className="w-full bg-black border border-white/5 rounded-2xl p-5 text-white focus:border-brand-accent outline-none" />
-            <button type="submit" className="w-full bg-brand-accent text-black font-black py-5 rounded-2xl hover:bg-white transition-all shadow-xl">LOGIN</button>
-         </form>
-      </div>
-    </div>
-  );
-};
-
-const AdminDashboard = ({ episodes, artists, onLogout, onSaveEpisode, onDeleteEpisode }: { 
-  episodes: Episode[], 
-  artists: Artist[], 
-  onLogout: () => void,
-  onSaveEpisode: (ep: Episode, isNew: boolean) => Promise<void>,
-  onDeleteEpisode: (id: string) => Promise<void>
-}) => {
-  const [isEditing, setIsEditing] = useState(false);
-  const [currentEdit, setCurrentEdit] = useState<Episode | null>(null);
-  const [activeTab, setActiveTab] = useState<'episodes' | 'seo'>('episodes');
-  const [seoSettings, setSeoSettings] = useState<SeoSettings | null>(null);
-  const [isSavingSeo, setIsSavingSeo] = useState(false);
-
-  useEffect(() => {
-    const loadSeo = async () => {
-      const settings = await api.getSeo();
-      setSeoSettings(settings);
-    };
-    loadSeo();
-  }, []);
-
-  const handleEdit = (ep: Episode) => {
-    setCurrentEdit(ep);
-    setIsEditing(true);
-  };
-
-  const handleAddNew = () => {
-    setCurrentEdit({
-      id: '',
-      title: '',
-      description: '',
-      audioUrl: '',
-      imageUrl: IMAGES.HERO_1,
-      date: new Date().toISOString().split('T')[0],
-      duration: '00:00',
-      playCount: 0,
-      season: new Date().getFullYear(),
-      episodeNumber: episodes.length + 1,
-      episodeType: 'full',
-      explicit: false,
-      author: 'Sound4Friends Crew',
-      genre: 'Electronic'
-    });
-    setIsEditing(true);
-  };
-
-  const handleSave = async (ep: Episode) => {
-    await onSaveEpisode(ep, !ep.id || ep.id === '');
-    setIsEditing(false);
-    setCurrentEdit(null);
-  };
-
-  const handleSaveSeo = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!seoSettings) return;
-    setIsSavingSeo(true);
-    await api.saveSeo(seoSettings);
-    setIsSavingSeo(false);
-    alert('SEO Einstellungen gespeichert!');
-  };
-
-  const generateRss = async () => {
-    if (!seoSettings) return;
-    
-    const rss = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" 
-    xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" 
-    xmlns:content="http://purl.org/rss/1.0/modules/content/">
-  <channel>
-    <title>${seoSettings.title}</title>
-    <link>${seoSettings.siteUrl || ''}</link>
-    <language>${seoSettings.language || 'de-de'}</language>
-    <itunes:author>${seoSettings.itunesAuthor || ''}</itunes:author>
-    <description>${seoSettings.description}</description>
-    <itunes:type>episodic</itunes:type>
-    <itunes:owner>
-      <itunes:name>${seoSettings.itunesOwnerName || ''}</itunes:name>
-      <itunes:email>${seoSettings.itunesOwnerEmail || ''}</itunes:email>
-    </itunes:owner>
-    <itunes:image href="${seoSettings.mainCoverUrl}" />
-    <itunes:category text="${seoSettings.itunesCategory || 'Music'}" />
-    <itunes:explicit>${seoSettings.itunesExplicit ? 'yes' : 'no'}</itunes:explicit>
-    ${episodes.map(ep => `
-    <item>
-      <itunes:episodeType>${ep.episodeType || 'full'}</itunes:episodeType>
-      <itunes:episode>${ep.episodeNumber || ''}</itunes:episode>
-      <itunes:season>${ep.season || ''}</itunes:season>
-      <title>${ep.title}</title>
-      <itunes:author>${ep.author || seoSettings.itunesAuthor || ''}</itunes:author>
-      <itunes:subtitle>${ep.description.substring(0, 255)}</itunes:subtitle>
-      <itunes:summary>${ep.description}</itunes:summary>
-      <description>${ep.description}</description>
-      <itunes:image href="${ep.imageUrl}" />
-      <enclosure length="0" type="audio/mpeg" url="${ep.audioUrl}" />
-      <guid isPermaLink="false">${ep.id}</guid>
-      <pubDate>${new Date(ep.date).toUTCString()}</pubDate>
-      <itunes:duration>${ep.duration}</itunes:duration>
-      <itunes:explicit>${ep.explicit ? 'yes' : 'no'}</itunes:explicit>
-    </item>`).join('')}
-  </channel>
-</rss>`;
-
-    const success = await api.saveRss(rss);
-    if (success) {
-      alert('RSS Feed wurde erfolgreich unter /rss/feed.rss aktualisiert!');
-    } else {
-      alert('Fehler beim Aktualisieren des RSS Feeds.');
-    }
-  };
-
-  if (isEditing && currentEdit) {
-    return (
-      <div className="pt-32 pb-24 px-4 min-h-screen bg-brand-dark">
-        <div className="max-w-4xl mx-auto">
-          <button onClick={() => setIsEditing(false)} className="flex items-center text-gray-500 hover:text-white mb-8 uppercase text-xs font-black tracking-widest">
-            <ArrowLeft size={16} className="mr-2" /> Zurück zum Dashboard
-          </button>
-          <div className="bg-brand-card p-8 md:p-12 rounded-[40px] border border-white/5 shadow-3xl">
-            <h2 className="text-3xl font-black text-white italic mb-10 uppercase tracking-tighter">
-              {currentEdit.id ? 'Episode bearbeiten' : 'Neue Episode'}
-            </h2>
-            <EpisodeForm episode={currentEdit} onSave={handleSave} onCancel={() => setIsEditing(false)} />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="pt-32 pb-24 px-4 min-h-screen bg-brand-dark">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-center mb-10">
-          <h1 className="text-4xl font-black text-white italic uppercase tracking-tighter">Admin Dashboard</h1>
-          <div className="flex items-center gap-6">
-            <button onClick={generateRss} className="flex items-center gap-2 text-brand-accent hover:text-white font-bold uppercase text-xs tracking-widest transition-colors"><Rss size={16}/> RSS Feed Generieren</button>
-            <button onClick={onLogout} className="flex items-center gap-2 text-red-500 hover:text-red-400 font-bold uppercase text-sm"><LogOut size={16}/> Logout</button>
-          </div>
-        </div>
-
-        <div className="flex gap-4 mb-12 border-b border-white/5 pb-4">
-          <button onClick={() => setActiveTab('episodes')} className={`px-6 py-2 font-black uppercase tracking-widest text-sm transition-all ${activeTab === 'episodes' ? 'text-brand-accent border-b-2 border-brand-accent' : 'text-gray-500 hover:text-white'}`}>Episoden</button>
-          <button onClick={() => setActiveTab('seo')} className={`px-6 py-2 font-black uppercase tracking-widest text-sm transition-all ${activeTab === 'seo' ? 'text-brand-accent border-b-2 border-brand-accent' : 'text-gray-500 hover:text-white'}`}>SEO & Podcast Info</button>
-        </div>
-
-        {activeTab === 'episodes' ? (
-          <>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
-               <div className="bg-brand-card p-8 rounded-3xl border border-white/5"><div className="text-gray-500 text-xs font-bold uppercase tracking-widest mb-2">Episoden</div><div className="text-4xl font-black text-white">{episodes.length}</div></div>
-               <div className="bg-brand-card p-8 rounded-3xl border border-white/5"><div className="text-gray-500 text-xs font-bold uppercase tracking-widest mb-2">Artists</div><div className="text-4xl font-black text-white">{artists.length}</div></div>
-               <div className="bg-brand-card p-8 rounded-3xl border border-white/5"><div className="text-gray-500 text-xs font-bold uppercase tracking-widest mb-2">Wiedergaben</div><div className="text-4xl font-black text-brand-accent">
-                 {episodes.reduce((acc, ep) => acc + (ep.playCount || 0), 0).toLocaleString()}
-               </div></div>
-            </div>
-            <div className="bg-brand-card rounded-[40px] border border-white/5 overflow-hidden">
-               <div className="p-8 border-b border-white/5 flex justify-between items-center">
-                  <h2 className="text-xl font-bold text-white uppercase tracking-tight italic">Letzte Episoden</h2>
-                  <button onClick={handleAddNew} className="bg-white text-black px-6 py-2 rounded-full font-bold uppercase text-[10px] tracking-widest hover:bg-brand-accent transition-all">Neue Episode</button>
-               </div>
-               <div className="overflow-x-auto">
-                  <table className="w-full text-left">
-                     <thead><tr className="text-gray-500 text-[10px] uppercase font-bold tracking-widest border-b border-white/5"><th className="p-8">Titel</th><th className="p-8">Datum</th><th className="p-8">Plays</th><th className="p-8">Aktion</th></tr></thead>
-                     <tbody className="text-sm text-gray-300">
-                        {episodes.map(ep => (
-                          <tr key={ep.id} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                             <td className="p-8 font-bold text-white">{ep.title}</td>
-                             <td className="p-8">{ep.date}</td>
-                             <td className="p-8">{ep.playCount}</td>
-                             <td className="p-8 flex gap-4">
-                               <button onClick={() => handleEdit(ep)} className="text-brand-accent hover:text-white transition-colors"><Edit size={16}/></button>
-                               <button onClick={() => onDeleteEpisode(ep.id)} className="text-red-500 hover:text-white transition-colors"><Trash2 size={16}/></button>
-                             </td>
-                          </tr>
-                        ))}
-                     </tbody>
-                  </table>
-               </div>
-            </div>
-          </>
-        ) : (
-          <div className="bg-brand-card p-8 md:p-12 rounded-[40px] border border-white/5 shadow-2xl">
-            <h2 className="text-2xl font-black text-white italic mb-10 uppercase tracking-tighter">Podcast SEO & iTunes Settings</h2>
-            {seoSettings && (
-              <form onSubmit={handleSaveSeo} className="space-y-8">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="space-y-2">
-                    <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Podcast Titel</label>
-                    <input value={seoSettings.title} onChange={e => setSeoSettings({...seoSettings, title: e.target.value})} className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">iTunes Author</label>
-                    <input value={seoSettings.itunesAuthor || ''} onChange={e => setSeoSettings({...seoSettings, itunesAuthor: e.target.value})} className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">iTunes Kategorie</label>
-                    <input value={seoSettings.itunesCategory || ''} onChange={e => setSeoSettings({...seoSettings, itunesCategory: e.target.value})} className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Sprache (z.B. de-de)</label>
-                    <input value={seoSettings.language || ''} onChange={e => setSeoSettings({...seoSettings, language: e.target.value})} className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Owner Name</label>
-                    <input value={seoSettings.itunesOwnerName || ''} onChange={e => setSeoSettings({...seoSettings, itunesOwnerName: e.target.value})} className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Owner E-Mail</label>
-                    <input value={seoSettings.itunesOwnerEmail || ''} onChange={e => setSeoSettings({...seoSettings, itunesOwnerEmail: e.target.value})} className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Podcast Beschreibung</label>
-                  <textarea value={seoSettings.description} onChange={e => setSeoSettings({...seoSettings, description: e.target.value})} className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white h-32 focus:border-brand-accent outline-none resize-none" />
-                </div>
-                <button type="submit" disabled={isSavingSeo} className="w-full py-5 bg-brand-accent text-black font-black uppercase tracking-widest rounded-2xl hover:bg-white transition-all shadow-xl disabled:opacity-50">
-                  {isSavingSeo ? 'Speichert...' : 'SEO Einstellungen Speichern'}
-                </button>
-              </form>
-            )}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-};
-
-const EpisodeForm = ({ episode, onSave, onCancel }: { episode: Episode, onSave: (ep: Episode) => void, onCancel: () => void }) => {
-  const [formData, setFormData] = useState<Episode>({ ...episode });
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
-
-  const analyzeAudio = async (url: string) => {
-    if (!url || !url.match(/\.(mp3|wav|m4a|ogg)$/i)) return;
-    
-    setIsAnalyzing(true);
-    try {
-      const response = await fetch(url);
-      const blob = await response.blob();
-      const metadata = await mm.parseBlob(blob);
-      
-      const { common, format } = metadata;
-      
-      const durationSeconds = format.duration || 0;
-      const mins = Math.floor(durationSeconds / 60);
-      const secs = Math.floor(durationSeconds % 60);
-      const durationStr = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-
-      setFormData(prev => ({
-        ...prev,
-        title: common.title || prev.title,
-        author: common.artist || prev.author,
-        genre: common.genre?.[0] || prev.genre,
-        duration: durationStr !== '00:00' ? durationStr : prev.duration
-      }));
-    } catch (error) {
-      console.error("Error analyzing audio:", error);
-    } finally {
-      setIsAnalyzing(false);
-    }
-  };
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    const { name, value, type } = e.target;
-    const newValue = type === 'number' ? parseFloat(value) : value;
-    
-    setFormData(prev => ({
-      ...prev,
-      [name]: newValue
-    }));
-
-    if (name === 'audioUrl') {
-      analyzeAudio(value);
-    }
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSave(formData);
-  };
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="space-y-2">
-          <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Titel</label>
-          <input name="title" value={formData.title} onChange={handleChange} required className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
-        </div>
-        <div className="space-y-2">
-          <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Datum</label>
-          <input name="date" type="date" value={formData.date} onChange={handleChange} required className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
-        </div>
-        <div className="space-y-2 relative">
-          <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Audio URL</label>
-          <div className="relative">
-            <input name="audioUrl" value={formData.audioUrl} onChange={handleChange} required className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none pr-12" />
-            {isAnalyzing && <Loader2 size={20} className="absolute right-4 top-4 animate-spin text-brand-accent" />}
-            {!isAnalyzing && formData.audioUrl && <Wand2 size={20} className="absolute right-4 top-4 text-brand-accent/50" />}
-          </div>
-        </div>
-        <div className="space-y-2">
-          <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Bild URL</label>
-          <input name="imageUrl" value={formData.imageUrl} onChange={handleChange} required className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
-        </div>
-        <div className="space-y-2">
-          <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Künstler / Artist</label>
-          <input name="author" value={formData.author || ''} onChange={handleChange} className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
-        </div>
-        <div className="space-y-2">
-          <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Genre</label>
-          <input name="genre" value={formData.genre || ''} onChange={handleChange} className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
-        </div>
-        <div className="space-y-2">
-          <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Dauer (MM:SS)</label>
-          <input name="duration" value={formData.duration} onChange={handleChange} required className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none" />
-        </div>
-        <div className="space-y-2">
-          <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Episode Typ</label>
-          <select name="episodeType" value={formData.episodeType} onChange={handleChange} className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white focus:border-brand-accent outline-none">
-            <option value="full">Full</option>
-            <option value="trailer">Trailer</option>
-            <option value="bonus">Bonus</option>
-          </select>
-        </div>
-      </div>
-      <div className="space-y-2">
-        <label className="text-gray-500 text-[10px] font-black uppercase tracking-widest ml-2">Beschreibung</label>
-        <textarea name="description" value={formData.description} onChange={handleChange} required className="w-full bg-black/40 border border-white/5 rounded-2xl p-4 text-white h-32 focus:border-brand-accent outline-none resize-none" />
-      </div>
-      <div className="flex gap-4 pt-4">
-        <button type="submit" className="flex-1 py-4 bg-brand-accent text-black font-black uppercase tracking-widest rounded-2xl hover:bg-white transition-all shadow-xl">Speichern</button>
-        <button type="button" onClick={onCancel} className="flex-1 py-4 bg-white/5 border border-white/10 text-white font-black uppercase tracking-widest rounded-2xl hover:bg-white/10 transition-all">Abbrechen</button>
-      </div>
-    </form>
-  );
-};
-
 // --- APP COMPONENT ---
 const App = () => {
-  const [userRole, setUserRole] = useState<UserRole>(UserRole.GUEST);
+  const userRole = UserRole.GUEST;
   const [episodes, setEpisodes] = useState<Episode[]>([]);
+  const [show, setShow] = useState<PodcastShow | null>(null);
   const [artists, setArtists] = useState<Artist[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   
   // Player state
   const [currentEpisode, setCurrentEpisode] = useState<Episode | null>(null);
@@ -948,9 +691,21 @@ const App = () => {
 
   useEffect(() => {
     const loadData = async () => {
-      setEpisodes(await api.getEpisodes());
+      try {
+        const data = await api.getPodcast();
+        setEpisodes(data.episodes);
+        setShow(data.show);
+        const latestPlayable = [...data.episodes]
+          .sort((a, b) => (b.episodeNumber || 0) - (a.episodeNumber || 0))
+          .find(ep => ep.audioUrl);
+        setCurrentEpisode(latestPlayable || null);
+      } catch (error) {
+        console.error('Podcastdaten konnten nicht geladen werden:', error);
+        setLoadError(error instanceof Error ? error.message : 'Die Podcastdaten konnten nicht geladen werden. Bitte versuche es später erneut.');
+      } finally {
+        setIsLoading(false);
+      }
       setArtists(await api.getArtists());
-      setIsLoading(false);
     };
     loadData();
   }, []);
@@ -964,26 +719,37 @@ const App = () => {
     }
   };
 
-  const handleSaveEpisode = async (ep: Episode, isNew: boolean) => {
-    const updated = await api.saveEpisode(ep, isNew);
-    setEpisodes(updated);
+  const handleNextEpisode = () => {
+    const playableEpisodes = [...episodes]
+      .filter(ep => ep.audioUrl)
+      .sort((a, b) => (b.episodeNumber || 0) - (a.episodeNumber || 0));
+    if (!playableEpisodes.length) return;
+    const currentIndex = playableEpisodes.findIndex(ep => ep.id === currentEpisode?.id);
+    const nextEpisode = playableEpisodes[(currentIndex + 1) % playableEpisodes.length];
+    setCurrentEpisode(nextEpisode);
+    setIsPlaying(true);
   };
 
-  const handleDeleteEpisode = async (id: string) => {
-    if (window.confirm('Diese Episode wirklich löschen?')) {
-      const updated = await api.deleteEpisode(id);
-      setEpisodes(updated);
-    }
+  const handlePreviousEpisode = () => {
+    const playableEpisodes = [...episodes]
+      .filter(ep => ep.audioUrl)
+      .sort((a, b) => (b.episodeNumber || 0) - (a.episodeNumber || 0));
+    if (!playableEpisodes.length) return;
+    const currentIndex = playableEpisodes.findIndex(ep => ep.id === currentEpisode?.id);
+    const previousIndex = currentIndex <= 0 ? playableEpisodes.length - 1 : currentIndex - 1;
+    setCurrentEpisode(playableEpisodes[previousIndex]);
+    setIsPlaying(true);
   };
 
   return (
-    <HashRouter>
+    <BrowserRouter>
       <div className="font-sans text-gray-200 antialiased selection:bg-brand-accent selection:text-black bg-brand-dark min-h-screen">
+        <PageMetadata show={show} episodes={episodes} />
         <Navbar userRole={userRole} />
 
-        <Routes>
+        {loadError ? <main className="min-h-screen px-6 pt-40 text-center" role="alert">{loadError}</main> : <Routes>
           <Route path="/" element={<HomePage episodes={episodes} onPlay={handlePlay} isLoading={isLoading} />} />
-          <Route path="/episode/:id" element={<EpisodeDetailPage episodes={episodes} onPlay={handlePlay} />} />
+          <Route path="/episode/:id" element={<EpisodeDetailPage episodes={episodes} show={show} onPlay={handlePlay} isLoading={isLoading} />} />
           <Route path="/artists" element={<ArtistsPage artists={artists} />} />
           <Route path="/faq" element={<FaqPage />} />
           <Route path="/kontakt" element={<ContactPage />} />
@@ -992,14 +758,21 @@ const App = () => {
           <Route path="/datenschutz" element={<SimplePage title="Datenschutz" content={<p>Datenschutzerklärung...<br/>Wir nehmen den Schutz Ihrer Daten ernst.</p>} />} />
 
           {/* Admin Routes */}
-          <Route path="/admin" element={userRole === UserRole.ADMIN ? <Navigate to="/admin/dashboard" /> : <AdminLogin onLogin={() => setUserRole(UserRole.ADMIN)} />} />
-          <Route path="/admin/dashboard" element={userRole === UserRole.ADMIN ? <AdminDashboard episodes={episodes} artists={artists} onLogout={() => setUserRole(UserRole.GUEST)} onSaveEpisode={handleSaveEpisode} onDeleteEpisode={handleDeleteEpisode} /> : <Navigate to="/admin" />} />
-        </Routes>
+          <Route path="/admin" element={<PodcastAdmin episodes={episodes} show={show} />} />
+          <Route path="/admin/dashboard" element={<PodcastAdmin episodes={episodes} show={show} />} />
+        </Routes>}
 
         <Footer />
-        <PlayerBar currentEpisode={currentEpisode} isPlaying={isPlaying} onPlayPause={() => setIsPlaying(!isPlaying)} onClose={() => { setIsPlaying(false); setCurrentEpisode(null); }} />
+        <PlayerBar
+          currentEpisode={currentEpisode}
+          isPlaying={isPlaying}
+          onPlayPause={() => setIsPlaying(!isPlaying)}
+          onClose={() => { setIsPlaying(false); setCurrentEpisode(null); }}
+          onNext={handleNextEpisode}
+          onPrevious={handlePreviousEpisode}
+        />
       </div>
-    </HashRouter>
+    </BrowserRouter>
   );
 };
 
