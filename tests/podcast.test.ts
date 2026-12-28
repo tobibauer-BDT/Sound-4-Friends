@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { feedEpisodes, generateFeed, validatePodcastData, type PodcastData } from '../server/podcast';
 import { renderOgCard } from '../server/og-image';
 import sharp from 'sharp';
@@ -41,6 +42,20 @@ test('feed escapes XML and emits actual enclosure metadata and stable GUID', () 
   assert.doesNotMatch(xml, /<itunes:image href="https:\/\/example.com\/episode.jpg"/);
   const withArtwork = generateFeed({ ...data, episodes: [{ ...data.episodes[0], feedImageUrl: 'https://example.com/feed.jpg' }] });
   assert.match(withArtwork.xml, /<itunes:image href="https:\/\/example.com\/feed.jpg" \/>/);
+});
+
+test('configured www domain is canonical without changing existing feed GUIDs', async () => {
+  const configured: unknown = JSON.parse(await readFile(new URL('../data/podcast.json', import.meta.url), 'utf8'));
+  validatePodcastData(configured);
+  const html = renderPage('<html><head><title>Old</title></head><body><div id="root"></div></body></html>', configured, configured.episodes.find(ep => ep.id === 'ep-027'));
+  const feed = generateFeed(configured).xml;
+
+  assert.match(html, /rel="canonical" href="https:\/\/www\.sound4friends\.de\/episode\/ep-027"/);
+  assert.match(html, /property="og:image" content="https:\/\/www\.sound4friends\.de\/og\/episode\/ep-027\.jpg"/);
+  assert.match(renderSitemap(configured), /<loc>https:\/\/www\.sound4friends\.de\/episode\/ep-027<\/loc>/);
+  assert.match(feed, /href="https:\/\/www\.sound4friends\.de\/feed\.rss"/);
+  assert.match(feed, /<guid isPermaLink="false">sound4friends\.de:ep-027<\/guid>/);
+  assert.match(feed, /<guid isPermaLink="false">sound4friends\.de:ep-026<\/guid>/);
 });
 
 test('feed excludes incomplete, mismatched and duplicate media without hiding reasons', () => {

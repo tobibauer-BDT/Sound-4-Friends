@@ -4,7 +4,7 @@ Podcast-Website mit Node-/Express-Server, React-Oberfläche und RSS-Feed.
 
 ## Start
 
-Node.js 20.6 oder neuer verwenden:
+Node.js 22 oder neuer verwenden:
 
 ```sh
 npm ci
@@ -22,6 +22,23 @@ npm start
 
 `PORT` ändert den Standardport 3000. Der Node-Server muss im Betrieb laufen; `vite preview` allein stellt Feed, Daten-API und serverseitige Metadaten nicht bereit. HTTPS und die öffentliche Domain werden vom Deployment bzw. Reverse Proxy bereitgestellt.
 
+## Docker und Dokploy
+
+Das Docker-Image baut das React-Frontend und startet den Node-Server einschließlich API, RSS und SEO. Lokal:
+
+```sh
+docker build -t sound4friends .
+docker run --rm -p 3000:3000 sound4friends
+```
+
+In Dokploy eine Application mit diesem Repository und Build-Typ **Dockerfile** konfigurieren. Als Domain-Containerport `3000` eintragen; `PORT=3000` ist im Image voreingestellt. `www.sound4friends.de` und `sound4friends.de` separat für dieselbe Anwendung konfigurieren und HTTPS mit gültigen Zertifikaten aktivieren. DNS und Erreichbarkeit von Port 80/443 müssen für die Zertifikatsausstellung passen. Ein veröffentlichter Host-Port ist für das Domain-Routing über Traefik nicht erforderlich.
+
+Die Podcastdaten verwenden `https://www.sound4friends.de` als kanonische Domain. Beide Hosts sollen erreichbar bleiben, ohne dass die Anwendung selbst weiterleitet. Vor der Umschaltung vorhandene Domainrouten, den bisher veröffentlichten Feed und dessen GUIDs prüfen; das Docker-Setup ändert keine DNS- oder Dokploy-Einstellungen.
+
+**Persistenz:** Ohne Mount verwendet der Container die im Image enthaltenen Daten und Uploads; Änderungen im Container gehen bei einem neuen Deployment verloren. Für dauerhaft gepflegte Daten eine gesicherte JSON-Datei außerhalb des Containers bereitstellen, beispielsweise unter `/app/persistent/podcast.json`, und `PODCAST_DATA_PATH=/app/persistent/podcast.json` setzen. Die Datei vor dem ersten Start aus dem gewünschten Bestand initialisieren und validieren; eine vorhandene Datei dabei nicht überschreiben. Auch ihre `show.siteUrl` und `show.imageUrl` müssen auf die gewünschte Domain zeigen, da sie die Datei im Image vollständig ersetzt.
+
+Sollen Uploads außerhalb des Images liegen, ein vorbereitetes persistentes Verzeichnis nach `/app/Uploads` mounten. Ein Mount verdeckt die im Image enthaltenen Dateien: Vorher alle benötigten Dateien einschließlich Logos und Podcastcover aus dem bestehenden Bestand sichern und in das Verzeichnis übernehmen; vorhandene Daten nicht überschreiben. Leserechte für den Containerbenutzer `node` sicherstellen. Podcastdatei und Uploads regelmäßig extern sichern und die Wiederherstellung testen.
+
 ## Datenpflege und Betrieb
 
 Die gemeinsame Quelle für Website, RSS und SEO ist `data/podcast.json`. Änderungen an der Datei werden vom Server beim nächsten Request gelesen; bereits geöffnete Browserseiten müssen neu geladen werden. Alternativ kann `PODCAST_DATA_PATH` auf eine dauerhafte JSON-Datei außerhalb des Deployments zeigen. Diese Datei und das Verzeichnis `Uploads` beim Deployment erhalten und regelmäßig sichern.
@@ -38,7 +55,7 @@ Aktuell sind die bestätigten Folgen 26 und 27 im Feed. Folgen 28 und 29 besitze
 
 ## Feed und Suchmaschinen
 
-- Feed: `https://sound4friends.de/feed.rss`; `/rss/feed.rss` leitet dorthin weiter.
+- Kanonischer Feed nach dem Deployment: `https://www.sound4friends.de/feed.rss`; `/rss/feed.rss` leitet dorthin weiter. Bestehende Feed-URLs und GUIDs vor einer Umstellung mit dem tatsächlich veröffentlichten Feed abgleichen.
 - Sitemap: `/sitemap.xml`; Crawler-Hinweise: `/robots.txt`.
 - Episodenseiten: `/episode/<id>`. Bisherige `/#/episode/<id>`-Links funktionieren über eine clientseitige Weiterleitung.
 - Kanal und Episoden liefern serverseitig HTML-Inhalte, Canonical-, Social- und JSON-LD-Metadaten. Die Linkvorschau nutzt ein eigenes JPEG unter `/og/home.jpg` bzw. `/og/episode/<id>.jpg` (1200 × 630). Das Cover in der Seite und im Feed bleibt davon getrennt. Suchmaschinenindexierung und Erwähnungen durch KI-Systeme sind nicht garantiert. Nach einer Änderung muss der Facebook- bzw. WhatsApp-Cache der URL erneut abgefragt werden.
