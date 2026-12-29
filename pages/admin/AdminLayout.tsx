@@ -79,7 +79,7 @@ export const AdminLayout: React.FC = () => {
                   : 'text-gray-400 hover:bg-[#111] hover:text-white'
               } ${isCollapsed ? 'justify-center' : ''}`}
             >
-              <item.icon size={20} className={`flex-shrink-0 ${isActive(item.path) ? 'text-accent' : 'group-hover:text-white'}`} />
+              <item.icon size={20} className={`shrink-0 ${isActive(item.path) ? 'text-accent' : 'group-hover:text-white'}`} />
               <span className={`font-medium transition-all duration-200 ${isCollapsed ? 'opacity-0 w-0 hidden' : 'opacity-100'}`}>
                   {item.label}
               </span>
@@ -93,7 +93,7 @@ export const AdminLayout: React.FC = () => {
             className={`flex items-center gap-3 px-3 py-3 text-gray-500 hover:text-white transition-colors rounded-lg hover:bg-gray-800 whitespace-nowrap ${isCollapsed ? 'justify-center' : ''}`}
             title="Zur Webseite"
           >
-            <Home size={20} className="flex-shrink-0" />
+            <Home size={20} className="shrink-0" />
             <span className={`transition-all duration-200 ${isCollapsed ? 'hidden' : 'block'}`}>Zur Webseite</span>
           </Link>
           
@@ -102,7 +102,7 @@ export const AdminLayout: React.FC = () => {
             className={`w-full flex items-center gap-3 px-3 py-3 text-red-400 hover:text-red-300 transition-colors rounded-lg hover:bg-red-900/10 whitespace-nowrap ${isCollapsed ? 'justify-center' : ''}`}
             title="Abmelden"
           >
-            <LogOut size={20} className="flex-shrink-0" />
+            <LogOut size={20} className="shrink-0" />
             <span className={`transition-all duration-200 ${isCollapsed ? 'hidden' : 'block'}`}>Abmelden</span>
           </button>
         </div>

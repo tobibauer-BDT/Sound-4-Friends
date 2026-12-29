@@ -53,7 +53,7 @@ export const Home: React.FC = () => {
       <section className="text-center mb-12 sm:mb-14">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sonic-surface border border-white/10 text-[10px] font-mono font-medium tracking-[0.2em] text-electric-blue uppercase mb-6">
           <span className="w-1.5 h-1.5 rounded-full bg-electric-blue animate-pulse" aria-hidden="true" />
-          <span>Electronic Music Podcast</span>
+          <span>Podcast, Feed Studio</span>
         </div>
         <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black italic uppercase tracking-tight leading-[0.92] mb-5">
           <span className="block text-white">{meta.title}</span>

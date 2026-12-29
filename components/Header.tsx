@@ -29,7 +29,6 @@ export const Header: React.FC = () => {
                 <Link to={sectionLink('aktuelle-folge')} onClick={() => scrollToSection('aktuelle-folge')} className="hover:text-white transition-colors">Aktuelle Folge</Link>
                 <Link to={sectionLink('alle-folgen')} onClick={() => scrollToSection('alle-folgen')} className="hover:text-white transition-colors">Alle Folgen</Link>
                 <Link to={sectionLink('ueber-uns')} onClick={() => scrollToSection('ueber-uns')} className="hover:text-white transition-colors">Über uns</Link>
-                <Link to="/rss" className="hover:text-white transition-colors">RSS</Link>
                 <Link to="/admin" className="hover:text-white transition-colors" aria-label="Admin Login" title="Admin Login"><Lock size={14} /></Link>
             </nav>
         </header>

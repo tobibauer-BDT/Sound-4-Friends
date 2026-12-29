@@ -23,7 +23,7 @@ export const EpisodeEditor: React.FC = () => {
     season: 1,
     episodeNumber: Math.max(0, ...episodes.map(episode => episode.episodeNumber ?? 0)) + 1,
     audioUrl: '',
-    image: 'https://picsum.photos/800/800?random=10',
+    image: '/upload/Podcast_Cover_Main.jpg',
     seoTitle: '',
     seoDescription: ''
   });
@@ -83,8 +83,8 @@ export const EpisodeEditor: React.FC = () => {
       setTimeout(() => {
           setFormData(prev => ({
               ...prev,
-              audioUrl: 'https://files.freemusicarchive.org/storage-freemusicarchive-org/music/ccCommunity/Chad_Crouch/Arps/Chad_Crouch_-_Elips.mp3',
-              duration: '38:05' 
+              audioUrl: '/upload/audio/beispiel.mp3',
+              duration: '00:00' 
           }));
           setErrors(prev => { const n = {...prev}; delete n['audioUrl']; return n; });
           setAudioUploading(false);
@@ -259,7 +259,7 @@ export const EpisodeEditor: React.FC = () => {
                         name="title" 
                         value={formData.title} 
                         onChange={handleChange}
-                        className={`w-full bg-dark border rounded-lg p-3 text-white focus:outline-none transition ${errors.title ? 'border-red-500' : 'border-gray-700 focus:border-accent'}`}
+                        className={`w-full bg-dark border rounded-lg p-3 text-white focus:outline-hidden transition ${errors.title ? 'border-red-500' : 'border-gray-700 focus:border-accent'}`}
                         placeholder="z.B. Die Zukunft der KI"
                       />
                       {errors.title && <p className="text-red-500 text-xs mt-1 flex items-center gap-1"><AlertTriangle size={10}/> {errors.title}</p>}
@@ -273,7 +273,7 @@ export const EpisodeEditor: React.FC = () => {
                         name="slug" 
                         value={formData.slug} 
                         onChange={handleChange}
-                        className={`w-full bg-dark border rounded-lg p-3 text-gray-400 font-mono text-sm focus:outline-none ${errors.slug ? 'border-red-500' : 'border-gray-700 focus:border-accent'}`}
+                        className={`w-full bg-dark border rounded-lg p-3 text-gray-400 font-mono text-sm focus:outline-hidden ${errors.slug ? 'border-red-500' : 'border-gray-700 focus:border-accent'}`}
                       />
                       {errors.slug && <p className="text-red-500 text-xs mt-1 flex items-center gap-1"><AlertTriangle size={10}/> {errors.slug}</p>}
                   </div>
@@ -286,7 +286,7 @@ export const EpisodeEditor: React.FC = () => {
                         value={formData.description} 
                         onChange={handleChange}
                         rows={3}
-                        className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white focus:border-accent focus:outline-none"
+                        className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white focus:border-accent focus:outline-hidden"
                         placeholder="Teaser text für die Liste..."
                       />
                   </div>
@@ -299,7 +299,7 @@ export const EpisodeEditor: React.FC = () => {
                         value={formData.content} 
                         onChange={handleChange}
                         rows={10}
-                        className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white font-mono text-sm focus:border-accent focus:outline-none"
+                        className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white font-mono text-sm focus:border-accent focus:outline-hidden"
                         placeholder="<p>Hier kommen die Details...</p>"
                       />
                   </div>
@@ -332,7 +332,7 @@ export const EpisodeEditor: React.FC = () => {
                         name="seoTitle" 
                         value={formData.seoTitle} 
                         onChange={handleChange}
-                        className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white focus:border-accent focus:outline-none"
+                        className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white focus:border-accent focus:outline-hidden"
                         placeholder={formData.title}
                       />
                       <p className="text-xs text-gray-600 mt-1">Leer lassen, um den Standard-Titel zu verwenden.</p>
@@ -348,7 +348,7 @@ export const EpisodeEditor: React.FC = () => {
                         value={formData.seoDescription} 
                         onChange={handleChange}
                         rows={2}
-                        className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white focus:border-accent focus:outline-none"
+                        className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white focus:border-accent focus:outline-hidden"
                         placeholder={formData.description}
                       />
                       <p className="text-xs text-gray-600 mt-1">Leer lassen, um die Kurzbeschreibung zu verwenden.</p>
@@ -368,7 +368,7 @@ export const EpisodeEditor: React.FC = () => {
                             name="publishDate" 
                             value={formData.publishDate}
                             onChange={handleChange}
-                            className={`w-full bg-dark border rounded-lg p-3 text-white focus:outline-none ${errors.publishDate ? 'border-red-500' : 'border-gray-700 focus:border-accent'}`}
+                            className={`w-full bg-dark border rounded-lg p-3 text-white focus:outline-hidden ${errors.publishDate ? 'border-red-500' : 'border-gray-700 focus:border-accent'}`}
                           />
                           {errors.publishDate && <p className="text-red-500 text-xs mt-1">{errors.publishDate}</p>}
                        </div>
@@ -381,7 +381,7 @@ export const EpisodeEditor: React.FC = () => {
                                     value={formData.season ?? ''}
                                     onChange={handleChange}
                                     min="1"
-                                    className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white focus:border-accent focus:outline-none"
+                                    className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white focus:border-accent focus:outline-hidden"
                                 />
                            </div>
                            <div>
@@ -392,7 +392,7 @@ export const EpisodeEditor: React.FC = () => {
                                     value={formData.episodeNumber}
                                     onChange={handleChange}
                                     min="1"
-                                    className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white focus:border-accent focus:outline-none"
+                                    className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white focus:border-accent focus:outline-hidden"
                                 />
                            </div>
                        </div>
@@ -407,7 +407,7 @@ export const EpisodeEditor: React.FC = () => {
                  <div 
                     className={`
                         relative group border-2 border-dashed rounded-xl overflow-hidden transition-all duration-300 mb-4 cursor-pointer
-                        ${isImageDragging ? 'border-accent bg-accent/10 ring-2 ring-accent ring-opacity-50' : 'border-gray-700 bg-[#0a0a0a] hover:border-gray-500'}
+                        ${isImageDragging ? 'border-accent bg-accent/10 ring-2 ring-accent/50' : 'border-gray-700 bg-[#0a0a0a] hover:border-gray-500'}
                         ${imageUploading ? 'pointer-events-none' : ''}
                     `}
                     onDragEnter={handleDragEnter}
@@ -425,7 +425,7 @@ export const EpisodeEditor: React.FC = () => {
                      />
 
                      {imageUploading && (
-                         <div className="absolute inset-0 bg-black/60 z-20 flex flex-col items-center justify-center backdrop-blur-sm">
+                         <div className="absolute inset-0 bg-black/60 z-20 flex flex-col items-center justify-center backdrop-blur-xs">
                              <div className="animate-spin w-8 h-8 border-4 border-accent border-t-transparent rounded-full mb-2"></div>
                              <span className="text-xs text-accent font-mono">Wird hochgeladen...</span>
                          </div>
@@ -435,7 +435,7 @@ export const EpisodeEditor: React.FC = () => {
                          <button 
                              type="button"
                              onClick={handleRemoveImage}
-                             className="absolute top-2 right-2 z-30 p-2 bg-red-500/80 hover:bg-red-600 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-all duration-200 shadow-lg backdrop-blur-sm"
+                             className="absolute top-2 right-2 z-30 p-2 bg-red-500/80 hover:bg-red-600 text-white rounded-lg opacity-0 group-hover:opacity-100 transition-all duration-200 shadow-lg backdrop-blur-xs"
                              title="Bild entfernen"
                          >
                              <Trash2 size={16} />
@@ -476,14 +476,14 @@ export const EpisodeEditor: React.FC = () => {
                  <div className="relative">
                     <input 
                         type="text" name="image" value={formData.image} onChange={handleChange}
-                        className={`w-full bg-dark border rounded-lg p-3 text-xs text-gray-400 font-mono focus:outline-none ${errors.image ? 'border-red-500' : 'border-gray-700 focus:border-accent'}`}
+                        className={`w-full bg-dark border rounded-lg p-3 text-xs text-gray-400 font-mono focus:outline-hidden ${errors.image ? 'border-red-500' : 'border-gray-700 focus:border-accent'}`}
                         placeholder="https://... oder upload/images/..."
                     />
                      {formData.image && (
                          <button 
                             type="button"
                             onClick={() => setFormData(p => ({...p, image: ''}))}
-                            className="absolute right-2 top-2.5 p-1 hover:bg-gray-800 rounded text-gray-500 hover:text-white"
+                            className="absolute right-2 top-2.5 p-1 hover:bg-gray-800 rounded-sm text-gray-500 hover:text-white"
                          >
                              <X size={14} />
                          </button>
@@ -491,7 +491,7 @@ export const EpisodeEditor: React.FC = () => {
                  </div>
                  {errors.image && <p className="text-red-500 text-xs mt-1">{errors.image}</p>}
                  <p className="text-xs text-gray-600 mt-2">
-                    Dateien werden in <code className="text-accent bg-gray-900 px-1 rounded">upload/images/</code> gespeichert.
+                    Dateien werden in <code className="text-accent bg-gray-900 px-1 rounded-sm">upload/images/</code> gespeichert.
                  </p>
              </div>
 
@@ -502,7 +502,7 @@ export const EpisodeEditor: React.FC = () => {
                   {formData.audioUrl ? (
                       <div className="bg-gray-900 rounded-lg p-4 border border-gray-700">
                           <div className="flex items-center gap-3 mb-2">
-                              <div className="p-2 bg-accent/20 rounded text-accent">
+                              <div className="p-2 bg-accent/20 rounded-sm text-accent">
                                   <FileAudio size={20} />
                               </div>
                               <div className="overflow-hidden">

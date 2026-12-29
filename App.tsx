@@ -1,5 +1,5 @@
 import React from 'react';
-import { HashRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { AudioPlayer } from './components/AudioPlayer';
@@ -11,7 +11,7 @@ import { Impressum, Datenschutz, Barrierefreiheit } from './pages/LegalPages';
 
 // Admin Imports
 import { PodcastProvider, usePodcast } from './contexts/PodcastContext';
-import { AdminLayout } from './layouts/AdminLayout';
+import { AdminAuth } from './components/AdminAuth';
 import { Dashboard } from './pages/admin/Dashboard';
 import { EpisodeList } from './pages/admin/EpisodeList';
 import { EpisodeEditor } from './pages/admin/EpisodeEditor';
@@ -60,7 +60,7 @@ const App: React.FC = () => {
             <Route path="/barrierefreiheit" element={<PublicLayout><Barrierefreiheit /></PublicLayout>} />
 
             {/* Admin Routes */}
-            <Route path="/admin" element={<AdminLayout />}>
+            <Route path="/admin" element={<AdminAuth />}>
                 <Route index element={<Dashboard />} />
                 <Route path="episodes" element={<EpisodeList />} />
                 <Route path="episodes/new" element={<EpisodeEditor />} />

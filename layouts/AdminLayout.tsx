@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Mic, Settings, Rss, Menu, X, Home, Music, Search } from 'lucide-react';
+import { LayoutDashboard, Mic, Settings, Rss, Menu, X, Home, Music, Search, LogOut } from 'lucide-react';
 
-export const AdminLayout: React.FC = () => {
+export const AdminLayout: React.FC<{ onLogout: () => void; logoutError: string }> = ({ onLogout, logoutError }) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const location = useLocation();
 
@@ -83,6 +83,11 @@ export const AdminLayout: React.FC = () => {
             <Home size={20} />
             <span>Zur Webseite</span>
           </Link>
+          <button type="button" onClick={onLogout} className="flex items-center gap-3 px-4 py-3 text-gray-500 hover:text-white transition-colors">
+            <LogOut size={20} />
+            <span>Abmelden</span>
+          </button>
+          {logoutError && <p role="alert" className="px-4 text-sm text-red-400">{logoutError}</p>}
         </div>
       </aside>
 

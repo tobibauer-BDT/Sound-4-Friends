@@ -45,6 +45,8 @@ test('Der generierte Feed verweist auf feed.rss', () => {
   const rss = generateRSS(PODCAST_META, EPISODES);
   assert.match(rss, /<atom:link href="https:\/\/sound4friends\.de\/feed\.rss" rel="self" type="application\/rss\+xml"\/>/);
   assert.match(rss, /<itunes:email>contact@sound4friends\.de<\/itunes:email>/);
+  assert.match(rss, /<link>https:\/\/sound4friends\.de\/episode\/sound4friends-podcast-029<\/link>/);
+  assert.doesNotMatch(rss, /\/#\/episode\//);
 });
 
 test('Sitemap erfindet kein Änderungsdatum für Folgen ohne Datum', () => {

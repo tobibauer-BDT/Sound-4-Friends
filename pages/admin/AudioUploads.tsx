@@ -97,7 +97,7 @@ export const AudioUploads: React.FC = () => {
         <div className="max-w-5xl mx-auto pb-12">
             <div className="mb-8">
                 <h1 className="text-3xl font-bold text-white mb-2">Mediathek</h1>
-                <p className="text-gray-400">Verwalte deine Audio-Dateien im Verzeichnis <code className="text-accent bg-gray-900 px-1 rounded">upload/audio/</code></p>
+                <p className="text-gray-400">Verwalte deine Audio-Dateien im Verzeichnis <code className="text-accent bg-gray-900 px-1 rounded-sm">upload/audio/</code></p>
             </div>
 
             {/* Upload Area */}
@@ -146,7 +146,7 @@ export const AudioUploads: React.FC = () => {
             <div className="bg-card border border-gray-800 rounded-xl overflow-hidden">
                 <div className="px-6 py-4 border-b border-gray-800 bg-[#151515] flex justify-between items-center">
                     <h3 className="font-bold text-white">Vorhandene Dateien</h3>
-                    <span className="text-xs bg-gray-800 text-gray-400 px-2 py-1 rounded">
+                    <span className="text-xs bg-gray-800 text-gray-400 px-2 py-1 rounded-sm">
                         {audioLibrary.length} Dateien
                     </span>
                 </div>
@@ -160,13 +160,13 @@ export const AudioUploads: React.FC = () => {
                         audioLibrary.map((file) => (
                             <div key={file.id} className="p-4 flex items-center justify-between group hover:bg-[#1a1a1a] transition-colors">
                                 <div className="flex items-center gap-4 overflow-hidden">
-                                    <div className="w-10 h-10 bg-gray-800 rounded flex items-center justify-center text-gray-400 flex-shrink-0">
+                                    <div className="w-10 h-10 bg-gray-800 rounded-sm flex items-center justify-center text-gray-400 shrink-0">
                                         <FileAudio size={20} />
                                     </div>
                                     <div className="min-w-0">
                                         <div className="text-white font-medium truncate flex items-center gap-2">
                                             {file.name}
-                                            <span className="text-[10px] bg-green-900/50 text-green-400 px-1.5 rounded border border-green-900 flex items-center gap-1">
+                                            <span className="text-[10px] bg-green-900/50 text-green-400 px-1.5 rounded-sm border border-green-900 flex items-center gap-1">
                                                 <CheckCircle size={8} /> MP3
                                             </span>
                                         </div>

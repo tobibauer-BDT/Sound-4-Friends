@@ -62,7 +62,7 @@ export const RSSFeed: React.FC = () => {
                 <h3 className="font-bold text-white mb-4">Anleitung</h3>
                 <ol className="list-decimal list-inside text-sm text-gray-400 space-y-3">
                     <li>Kopiere den XML-Code auf der linken Seite.</li>
-                    <li>Speichere den XML-Code als <code className="text-accent bg-gray-900 px-1 rounded">feed.rss</code> im Hauptverzeichnis deines Webservers.</li>
+                    <li>Speichere den XML-Code als <code className="text-accent bg-gray-900 px-1 rounded-sm">feed.rss</code> im Hauptverzeichnis deines Webservers.</li>
                     <li>Stelle sicher, dass die Datei öffentlich erreichbar ist unter: <br/>
                         <a href={feedUrl} target="_blank" rel="noreferrer" className="text-accent hover:underline break-all mt-1 inline-block">
                             {feedUrl}
@@ -101,7 +101,7 @@ export const RSSFeed: React.FC = () => {
             <div className="bg-gradient-to-br from-gray-900 to-black border border-gray-800 p-6 rounded-xl">
                 <h3 className="font-bold text-white mb-2">Feed URL</h3>
                 <p className="text-xs text-gray-500 mb-2">Dies ist die URL, die du bei Podcast-Plattformen angibst:</p>
-                <div className="bg-black border border-gray-800 rounded p-2 text-xs font-mono text-gray-300 break-all select-all">
+                <div className="bg-black border border-gray-800 rounded-sm p-2 text-xs font-mono text-gray-300 break-all select-all">
                     {feedUrl}
                 </div>
             </div>

@@ -1,9 +1,24 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { siApplepodcasts, siInstagram, siSoundcloud } from 'simple-icons';
 import { usePodcast } from '../contexts/PodcastContext';
-import { legalInfo } from '../utils/legalInfo';
+import { socialLinks } from '../utils/socialLinks';
 
 const logo = new URL('../upload/Sound4Friends_Logo_hell.svg', import.meta.url).href;
+
+const externalProfiles = [
+    { label: 'Apple Podcasts', href: socialLinks.applePodcasts, icon: siApplepodcasts },
+    { label: 'Instagram', href: socialLinks.instagram, icon: siInstagram },
+    { label: 'SoundCloud', href: socialLinks.soundcloud, icon: siSoundcloud },
+];
+
+const iconLinkClass = 'flex items-center justify-center w-10 h-10 rounded-full border border-white/10 text-gray-400 hover:text-electric-blue hover:border-electric-blue transition-colors';
+
+const BrandIcon: React.FC<{ path: string }> = ({ path }) => (
+    <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current" aria-hidden="true">
+        <path d={path} />
+    </svg>
+);
 
 export const Footer: React.FC = () => {
     const { meta } = usePodcast();
@@ -17,9 +32,19 @@ export const Footer: React.FC = () => {
                     </Link>
                     <p className="text-xs text-gray-500 mt-2">Podcast</p>
                 </div>
-                <div className="flex flex-wrap items-center justify-center gap-6 text-[11px] font-bold tracking-[0.14em] uppercase text-gray-400">
-                    <Link to="/rss" className="hover:text-electric-blue transition-colors">RSS Feed</Link>
-                    <a href={`mailto:${legalInfo.email}`} className="hover:text-electric-blue transition-colors">E-Mail</a>
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                    {externalProfiles.map(({ label, href, icon }) => (
+                        <a
+                            key={label}
+                            href={href}
+                            {...(href !== '#' && { target: '_blank', rel: 'noopener noreferrer' })}
+                            aria-label={label}
+                            title={label}
+                            className={iconLinkClass}
+                        >
+                            <BrandIcon path={icon.path} />
+                        </a>
+                    ))}
                 </div>
             </div>
             <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-gray-500">

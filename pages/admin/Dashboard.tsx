@@ -73,7 +73,7 @@ export const Dashboard: React.FC = () => {
           {latestEpisode ? (
             <div className="p-6">
                <div className="flex items-center gap-4 mb-4">
-                   <div className="w-16 h-16 bg-gray-800 rounded-lg overflow-hidden flex-shrink-0">
+                   <div className="w-16 h-16 bg-gray-800 rounded-lg overflow-hidden shrink-0">
                        <img src={latestEpisode.image} alt="Cover" className="w-full h-full object-cover" />
                    </div>
                    <div>
@@ -85,7 +85,7 @@ export const Dashboard: React.FC = () => {
                    <Link to={`/admin/episodes/edit/${latestEpisode.id}`} className="flex-1 bg-gray-800 hover:bg-gray-700 text-white py-2 rounded-lg text-sm font-medium transition text-center">
                        Bearbeiten
                    </Link>
-                   <a href={`/#/episode/${latestEpisode.slug}`} target="_blank" rel="noreferrer" className="flex-1 border border-gray-700 hover:border-gray-500 text-gray-300 py-2 rounded-lg text-sm font-medium transition text-center">
+                   <a href={`/episode/${latestEpisode.slug}`} target="_blank" rel="noreferrer" className="flex-1 border border-gray-700 hover:border-gray-500 text-gray-300 py-2 rounded-lg text-sm font-medium transition text-center">
                        Anhören
                    </a>
                </div>

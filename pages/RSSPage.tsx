@@ -21,7 +21,7 @@ export const RSSPage: React.FC = () => {
                     <div>
                          <h1 className="text-3xl font-bold text-white mb-2">Podcast RSS Feed</h1>
                          <p className="text-gray-400">
-                             Da dies eine statische Web-App ist, kopiere bitte diesen XML-Code und speichere ihn als <code className="text-accent bg-gray-900 px-1 rounded">feed.rss</code> auf deinem Server.
+                             Da dies eine statische Web-App ist, kopiere bitte diesen XML-Code und speichere ihn als <code className="text-accent bg-gray-900 px-1 rounded-sm">feed.rss</code> auf deinem Server.
                          </p>
                          <p className="mt-2 text-sm text-amber-300">
                              Diese Vorschau kann vom statischen Feed abweichen, insbesondere bei den MP3-Dateien für Folgen 28 und 29. Vor dem Veröffentlichen bitte prüfen.

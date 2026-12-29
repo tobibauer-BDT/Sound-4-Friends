@@ -1,3 +1,30 @@
+/* Tailwind CSS wird lokal gebaut – keine Verbindung zu einem externen CDN (Datenschutz). */
+@import "tailwindcss";
+
+@theme {
+  --color-accent: #4593BA;
+  --color-dark: #050505;
+  --color-card: #111111;
+  --color-electric-blue: #0077FF;
+  --color-sonic-bg: #0C0E12;
+  --color-sonic-surface: #111417;
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+}
+
+/* Kompatibilität zu Tailwind v3 (bisheriges CDN): Standard-Rahmenfarbe und Button-Cursor */
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  input::placeholder, textarea::placeholder {
+    color: var(--color-gray-400);
+  }
+}
+
 /* Minimal styles to avoid 404 and provide sensible defaults */
 html, body, #root {
   height: 100%;

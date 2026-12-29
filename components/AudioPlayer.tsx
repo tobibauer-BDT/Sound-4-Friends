@@ -101,7 +101,7 @@ export const AudioPlayer: React.FC = () => {
 
   const handleShare = async () => {
     if (!currentTrack) return;
-    const url = new URL(`/#/episode/${encodeURIComponent(currentTrack.slug)}`, window.location.origin).href;
+    const url = new URL(`/episode/${encodeURIComponent(currentTrack.slug)}`, window.location.origin).href;
     setShareMessage('');
 
     try {
@@ -142,7 +142,7 @@ export const AudioPlayer: React.FC = () => {
         {/* Backdrop for Expanded Mode on Mobile */}
         {isExpanded && (
             <div 
-                className="fixed inset-0 bg-black/80 z-40 md:hidden backdrop-blur-sm"
+                className="fixed inset-0 bg-black/80 z-40 md:hidden backdrop-blur-xs"
                 onClick={() => setIsExpanded(false)}
             />
         )}
@@ -172,7 +172,7 @@ export const AudioPlayer: React.FC = () => {
                         className="h-full bg-accent transition-all duration-100 relative"
                         style={{ width: `${(Math.min(currentTime, duration) / (duration || 1)) * 100}%` }}
                     >
-                        <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full opacity-0 group-hover:opacity-100 shadow pointer-events-none transition-opacity"></div>
+                        <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full opacity-0 group-hover:opacity-100 shadow-sm pointer-events-none transition-opacity"></div>
                     </div>
                 </div>
                 <input
@@ -202,7 +202,7 @@ export const AudioPlayer: React.FC = () => {
                             src={currentTrack.image} 
                             alt={currentTrack.title} 
                             className={`
-                                rounded object-cover shadow-lg bg-gray-900 flex-shrink-0 transition-all
+                                rounded-sm object-cover shadow-lg bg-gray-900 shrink-0 transition-all
                                 ${isExpanded ? 'hidden md:block h-12 w-12' : 'h-10 w-10 md:h-12 md:w-12'}
                             `} 
                         />

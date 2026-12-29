@@ -61,7 +61,7 @@ export const EPISODES: Episode[] = [
     duration: "01:53:48",
     audioUrl: "https://s4f.bauer-dt.de/upload/audio/26_Tobi_b2b_FBN_Sound_4_Friends_09-12-2023.mp3",
     audioSize: 175430064,
-    image: "https://sound4friends.de/upload/episoden/sound_4_friends_26.jpg",
+    image: "https://s4f.bauer-dt.de/upload/episoden/sound_4_friends_26.jpg",
     episodeNumber: 26
   }
 ];

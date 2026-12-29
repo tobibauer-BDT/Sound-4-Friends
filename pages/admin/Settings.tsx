@@ -135,7 +135,7 @@ export const Settings: React.FC = () => {
                     <label className="block text-sm font-medium text-gray-400 mb-1">Podcast Titel</label>
                     <input 
                         type="text" name="title" value={formData.title} onChange={handleChange}
-                        className={`w-full bg-dark border rounded-lg p-3 text-white focus:outline-none ${errors.title ? 'border-red-500' : 'border-gray-700 focus:border-accent'}`}
+                        className={`w-full bg-dark border rounded-lg p-3 text-white focus:outline-hidden ${errors.title ? 'border-red-500' : 'border-gray-700 focus:border-accent'}`}
                     />
                     {errors.title && <p className="text-red-500 text-xs mt-1">{errors.title}</p>}
                 </div>
@@ -144,7 +144,7 @@ export const Settings: React.FC = () => {
                     <label className="block text-sm font-medium text-gray-400 mb-1">Beschreibung (Meta Description)</label>
                     <textarea 
                         name="description" rows={4} value={formData.description} onChange={handleChange}
-                        className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white focus:border-accent focus:outline-none"
+                        className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white focus:border-accent focus:outline-hidden"
                     />
                     <p className="text-xs text-gray-600 mt-1">Wird auch für den RSS-Feed verwendet.</p>
                 </div>
@@ -153,7 +153,7 @@ export const Settings: React.FC = () => {
                     <label className="block text-sm font-medium text-gray-400 mb-1">Autor / Host</label>
                     <input 
                         type="text" name="author" value={formData.author} onChange={handleChange}
-                        className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white focus:border-accent focus:outline-none"
+                        className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white focus:border-accent focus:outline-hidden"
                     />
                 </div>
 
@@ -164,7 +164,7 @@ export const Settings: React.FC = () => {
                         <Globe size={18} className="absolute left-3 top-3.5 text-gray-500" />
                         <input 
                             type="text" name="siteUrl" value={formData.siteUrl} onChange={handleChange}
-                            className={`w-full bg-dark border rounded-lg p-3 pl-10 text-white focus:outline-none ${errors.siteUrl ? 'border-red-500' : 'border-gray-700 focus:border-accent'}`}
+                            className={`w-full bg-dark border rounded-lg p-3 pl-10 text-white focus:outline-hidden ${errors.siteUrl ? 'border-red-500' : 'border-gray-700 focus:border-accent'}`}
                         />
                     </div>
                     {errors.siteUrl && <p className="text-red-500 text-xs mt-1 flex items-center gap-1"><AlertTriangle size={10}/>{errors.siteUrl}</p>}
@@ -191,21 +191,21 @@ export const Settings: React.FC = () => {
                         <label className="block text-sm font-medium text-gray-400 mb-1">Sprache</label>
                         <input 
                             type="text" name="language" value={formData.language} onChange={handleChange}
-                            className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white focus:border-accent focus:outline-none"
+                            className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white focus:border-accent focus:outline-hidden"
                         />
                     </div>
                     <div>
                         <label className="block text-sm font-medium text-gray-400 mb-1">Kategorie</label>
                         <input 
                             type="text" name="category" value={formData.category} onChange={handleChange}
-                            className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white focus:border-accent focus:outline-none"
+                            className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white focus:border-accent focus:outline-hidden"
                         />
                     </div>
                 </div>
                 <div className="flex items-center gap-3 pt-2">
                      <input 
                         type="checkbox" id="explicit" name="explicit" checked={formData.explicit} onChange={handleChange}
-                        className="w-5 h-5 rounded border-gray-700 bg-dark text-accent focus:ring-accent"
+                        className="w-5 h-5 rounded-sm border-gray-700 bg-dark text-accent focus:ring-accent"
                      />
                      <label htmlFor="explicit" className="text-gray-300">Explicit Content</label>
                 </div>
@@ -236,14 +236,14 @@ export const Settings: React.FC = () => {
                      />
 
                      {uploading && (
-                         <div className="absolute inset-0 bg-black/80 z-20 flex flex-col items-center justify-center backdrop-blur-sm">
+                         <div className="absolute inset-0 bg-black/80 z-20 flex flex-col items-center justify-center backdrop-blur-xs">
                              <div className="animate-spin w-8 h-8 border-4 border-accent border-t-transparent rounded-full mb-2"></div>
                              <span className="text-xs text-accent font-mono">Uploading to upload/images/...</span>
                          </div>
                      )}
 
                      {uploadSuccess && (
-                         <div className="absolute inset-0 bg-black/70 z-20 flex flex-col items-center justify-center backdrop-blur-sm animate-in fade-in duration-300">
+                         <div className="absolute inset-0 bg-black/70 z-20 flex flex-col items-center justify-center backdrop-blur-xs animate-in fade-in duration-300">
                              <div className="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center mb-2 shadow-[0_0_20px_rgba(34,197,94,0.4)]">
                                  <Check size={24} className="text-black" />
                              </div>
@@ -274,7 +274,7 @@ export const Settings: React.FC = () => {
                     <label className="block text-sm font-medium text-gray-400 mb-1 flex justify-between items-center">
                         Pfad / URL
                         {formData.imageUrl.startsWith('blob:') && (
-                            <span className="text-[10px] bg-green-900/30 text-green-400 px-1.5 py-0.5 rounded border border-green-900 flex items-center gap-1">
+                            <span className="text-[10px] bg-green-900/30 text-green-400 px-1.5 py-0.5 rounded-sm border border-green-900 flex items-center gap-1">
                                 <CheckCircle size={10} /> upload/images/
                             </span>
                         )}
@@ -285,13 +285,13 @@ export const Settings: React.FC = () => {
                            name="imageUrl" 
                            value={formData.imageUrl} 
                            onChange={handleChange}
-                           className={`w-full bg-dark border rounded-lg p-3 text-xs text-gray-400 font-mono focus:outline-none ${errors.imageUrl ? 'border-red-500' : 'border-gray-700 focus:border-accent'}`}
+                           className={`w-full bg-dark border rounded-lg p-3 text-xs text-gray-400 font-mono focus:outline-hidden ${errors.imageUrl ? 'border-red-500' : 'border-gray-700 focus:border-accent'}`}
                            placeholder="https://... oder upload/images/..."
                         />
                          {formData.imageUrl && (
                              <button 
                                 onClick={(e) => { e.preventDefault(); setFormData(p => ({...p, imageUrl: ''}))}}
-                                className="absolute right-2 top-2.5 p-1 hover:bg-gray-800 rounded text-gray-500 hover:text-white"
+                                className="absolute right-2 top-2.5 p-1 hover:bg-gray-800 rounded-sm text-gray-500 hover:text-white"
                              >
                                  <X size={14} />
                              </button>
@@ -299,7 +299,7 @@ export const Settings: React.FC = () => {
                     </div>
                     {errors.imageUrl && <p className="text-red-500 text-xs mt-1">{errors.imageUrl}</p>}
                     <p className="text-xs text-gray-600 mt-2">
-                        Uploads werden automatisch in <code className="text-accent bg-gray-900 px-1 rounded">upload/images/</code> gespeichert.
+                        Uploads werden automatisch in <code className="text-accent bg-gray-900 px-1 rounded-sm">upload/images/</code> gespeichert.
                     </p>
                  </div>
              </div>

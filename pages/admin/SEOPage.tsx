@@ -108,7 +108,7 @@ export const SEOPage: React.FC = () => {
                                 </div>
                                 <input
                                     type="text" name="title" value={formData.title} onChange={handleChange}
-                                    className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white focus:border-accent focus:outline-none"
+                                    className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white focus:border-accent focus:outline-hidden"
                                 />
                             </div>
 
@@ -119,7 +119,7 @@ export const SEOPage: React.FC = () => {
                                 </div>
                                 <textarea
                                     name="description" rows={4} value={formData.description} onChange={handleChange}
-                                    className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white focus:border-accent focus:outline-none"
+                                    className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white focus:border-accent focus:outline-hidden"
                                 />
                             </div>
                             
@@ -127,7 +127,7 @@ export const SEOPage: React.FC = () => {
                                 <label className="block text-sm font-medium text-gray-400 mb-1">Autor / Brand Name</label>
                                 <input
                                     type="text" name="author" value={formData.author} onChange={handleChange}
-                                    className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white focus:border-accent focus:outline-none"
+                                    className="w-full bg-dark border border-gray-700 rounded-lg p-3 text-white focus:border-accent focus:outline-hidden"
                                 />
                             </div>
                         </div>

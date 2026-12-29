@@ -30,7 +30,7 @@ export const generateRSS = (meta: PodcastMetadata, episodes: Episode[]): string 
     <item>
       <title><![CDATA[${ep.title}]]></title>
       <description><![CDATA[${ep.description}]]></description>
-      <link>${baseUrl}/#/episode/${ep.slug}</link>
+      <link>${baseUrl}/episode/${ep.slug}</link>
       <guid isPermaLink="false">${ep.id}</guid>
       <dc:creator><![CDATA[${meta.author}]]></dc:creator>
       ${pubDate ? `<pubDate>${pubDate}</pubDate>` : ''}

@@ -44,7 +44,7 @@ export const EpisodeList: React.FC = () => {
                 <tr key={ep.id} className="group hover:bg-[#1a1a1a] transition-colors">
                   <td className="p-4">
                     <div className="flex items-center gap-3">
-                       <div className="w-10 h-10 bg-gray-800 rounded overflow-hidden flex-shrink-0">
+                       <div className="w-10 h-10 bg-gray-800 rounded-sm overflow-hidden shrink-0">
                            {ep.image && <img src={ep.image} className="w-full h-full object-cover" alt="" />}
                        </div>
                        <div>

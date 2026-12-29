@@ -4,7 +4,7 @@ Short, actionable guidance for AI code contributors: how the app is organized, w
 
 ## Quick facts
 - Framework: React + TypeScript (Vite). Entry: `index.tsx` → `App.tsx`.
-- Router: Hash-based routing (`HashRouter`) — public pages and an `/admin` section.
+- Router: Browser-based routing (`BrowserRouter`) — public pages and an `/admin` section.
 - State: Global podcast state is in `contexts/PodcastContext.tsx` (in-memory; no backend persistence).
 - Dev commands: `npm install`, `npm run dev` (port 3000), `npm run build`, `npm run preview`.
 - Env: `GEMINI_API_KEY` is read in `vite.config.ts` (set in `.env.local` if needed).
@@ -26,7 +26,7 @@ Short, actionable guidance for AI code contributors: how the app is organized, w
 - Slugs: URL slugs are lowercase, numbers and hyphens only (`isValidSlug` regex). When creating slugs, follow the same discipline (see `EpisodeEditor` auto-generate).
 - Date handling: `EpisodeEditor` stores publish dates as ISO strings with a fixed time (YYYY-MM-DD → `YYYY-MM-DDT10:00:00Z`) — mirror this when programmatically adding episodes.
 - Styling: Tailwind loaded via CDN in `index.html`. Tailwind colors are extended there (`accent`, `card`, `dark`), so use these classes for consistent look.
-- Routing: Because the app uses `HashRouter`, public links to episodes are `/#/episode/<slug>` — use the same when generating links consumed outside the router.
+- Routing: Public links to episodes are `/episode/<slug>`. The web server must serve the SPA entry point for direct route requests.
 
 ## Where to make changes (rules of thumb)
 - UI changes: `components/` and `pages/`.
@@ -47,7 +47,7 @@ Short, actionable guidance for AI code contributors: how the app is organized, w
 ## Developer workflows & debugging tips
 - Run locally: `npm install` then `npm run dev` (Vite runs on port 3000, host `0.0.0.0` by default per `vite.config.ts`).
 - Build & preview: `npm run build` then `npm run preview` to test production bundling.
-- Environment variables: add `.env.local` with `GEMINI_API_KEY=your_key` when features expect it (the key is wired into `process.env.GEMINI_API_KEY` via Vite `define`).
+- Environment variables: Keine API-Keys per Vite `define` oder `VITE_*` ins Client-Bundle schreiben – alles dort ist öffentlich lesbar. Secrets gehören ausschließlich auf den Server.
 - Playback debugging: Audio playback is controlled in `components/AudioPlayer.tsx`. If playback errors occur, check CORS and console logs; the player uses HTMLAudioElement events and catches promise rejections in play.
 
 ## What not to assume
