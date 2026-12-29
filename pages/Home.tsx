@@ -41,7 +41,7 @@ export const Home: React.FC = () => {
     "url": meta.siteUrl,
     "author": { "@type": "Person", "name": meta.author },
     "image": getAbsoluteUrl(meta.imageUrl),
-    "webFeed": `${baseUrl}/rss.xml`
+    "webFeed": `${baseUrl}/feed.rss`
   };
 
   const isEpisodePlaying = (episode: Episode) => currentTrack?.id === episode.id && isPlaying;

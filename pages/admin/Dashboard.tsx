@@ -43,7 +43,7 @@ export const Dashboard: React.FC = () => {
             </div>
           </div>
           <div className="text-xs text-gray-500 truncate">
-            {meta.siteUrl}/rss.xml
+            {meta.siteUrl.replace(/\/$/, '')}/feed.rss
           </div>
         </div>
 

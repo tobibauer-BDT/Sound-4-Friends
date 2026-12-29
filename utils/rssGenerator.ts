@@ -54,7 +54,7 @@ export const generateRSS = (meta: PodcastMetadata, episodes: Episode[]): string 
   <channel>
     <title>${meta.title}</title>
     <link>${meta.siteUrl}</link>
-    <atom:link href="${baseUrl}/rss.xml" rel="self" type="application/rss+xml"/>
+    <atom:link href="${baseUrl}/feed.rss" rel="self" type="application/rss+xml"/>
     <description>${meta.description}</description>
     <language>${meta.language}</language>
     <copyright>Copyright ${year} ${meta.author}</copyright>

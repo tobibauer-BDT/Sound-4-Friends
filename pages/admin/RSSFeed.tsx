@@ -11,7 +11,7 @@ export const RSSFeed: React.FC = () => {
   
   // Normalize URL to remove trailing slash for display consistency
   const baseUrl = meta.siteUrl.replace(/\/$/, '');
-  const feedUrl = `${baseUrl}/rss.xml`;
+  const feedUrl = `${baseUrl}/feed.rss`;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(rssContent);
@@ -34,7 +34,7 @@ export const RSSFeed: React.FC = () => {
             <div className="bg-card border border-gray-800 rounded-xl overflow-hidden flex flex-col h-[600px]">
                 <div className="px-4 py-3 border-b border-gray-800 bg-[#151515] flex justify-between items-center">
                     <div className="flex items-center gap-2 text-sm text-gray-400 font-mono">
-                        <FileCode size={16} /> rss.xml
+                        <FileCode size={16} /> feed.rss
                     </div>
                     <button 
                         onClick={handleCopy}
@@ -58,7 +58,7 @@ export const RSSFeed: React.FC = () => {
                 <h3 className="font-bold text-white mb-4">Anleitung</h3>
                 <ol className="list-decimal list-inside text-sm text-gray-400 space-y-3">
                     <li>Kopiere den XML-Code auf der linken Seite.</li>
-                    <li>Erstelle eine Datei namens <code className="text-accent bg-gray-900 px-1 rounded">rss.xml</code> im Hauptverzeichnis deines Webservers.</li>
+                    <li>Speichere den XML-Code als <code className="text-accent bg-gray-900 px-1 rounded">feed.rss</code> im Hauptverzeichnis deines Webservers.</li>
                     <li>Stelle sicher, dass die Datei öffentlich erreichbar ist unter: <br/>
                         <a href={feedUrl} target="_blank" rel="noreferrer" className="text-accent hover:underline break-all mt-1 inline-block">
                             {feedUrl}

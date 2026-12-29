@@ -21,7 +21,7 @@ export const RSSPage: React.FC = () => {
                     <div>
                          <h1 className="text-3xl font-bold text-white mb-2">Podcast RSS Feed</h1>
                          <p className="text-gray-400">
-                             Da dies eine statische Web-App ist, kopiere bitte diesen XML-Code und speichere ihn als <code className="text-accent bg-gray-900 px-1 rounded">rss.xml</code> auf deinem Server.
+                             Da dies eine statische Web-App ist, kopiere bitte diesen XML-Code und speichere ihn als <code className="text-accent bg-gray-900 px-1 rounded">feed.rss</code> auf deinem Server.
                          </p>
                     </div>
                     <button 
@@ -43,7 +43,7 @@ export const RSSPage: React.FC = () => {
                     <h3 className="text-white font-bold mb-2">RSS Validierung</h3>
                     <ul className="list-disc list-inside text-gray-400 space-y-1">
                         <li>Kopiere den Code oben.</li>
-                        <li>Erstelle eine Datei <code>rss.xml</code> in deinem Web-Root.</li>
+                        <li>Erstelle eine Datei <code>feed.rss</code> in deinem Web-Root.</li>
                         <li>Validiere den Feed bei <a href="https://podba.se/validate/" target="_blank" rel="noreferrer" className="text-accent hover:underline">Podbase</a> oder <a href="https://castfeedvalidator.com/" target="_blank" rel="noreferrer" className="text-accent hover:underline">CastFeedValidator</a>.</li>
                     </ul>
                 </div>

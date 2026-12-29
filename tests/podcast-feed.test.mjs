@@ -23,6 +23,11 @@ test('Enclosures enthalten den passenden Medientyp und die Dateigröße', () => 
   assert.match(rss, /27_Tobi-Bauer_Sound_4_Friends_2025-05-23\.mp3" length="377065064" type="audio\/mpeg"/);
 });
 
+test('Der generierte Feed verweist auf feed.rss', () => {
+  const rss = generateRSS(PODCAST_META, EPISODES);
+  assert.match(rss, /<atom:link href="https:\/\/sound4friends\.de\/feed\.rss" rel="self" type="application\/rss\+xml"\/>/);
+});
+
 test('Sitemap erfindet kein Änderungsdatum für Folgen ohne Datum', () => {
   const sitemap = generateSitemap(PODCAST_META, EPISODES);
   const entries = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)].map(match => match[1]);
