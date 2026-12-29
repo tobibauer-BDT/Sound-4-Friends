@@ -152,8 +152,9 @@ export const Datenschutz: React.FC = () => (
       <p>
         Beim Besuch der Website werden automatisch technische Daten durch unsere IT-Systeme erfasst (z. B. Internetbrowser,
         Betriebssystem oder Uhrzeit des Seitenaufrufs). Weitere Daten erhalten wir nur, wenn Sie uns diese selbst mitteilen,
-        etwa per E-Mail. Wir setzen <strong>keine Analyse- oder Tracking-Werkzeuge</strong>, keine Werbe-Cookies und keine
-        eingebetteten Social-Media-Inhalte ein.
+        etwa per E-Mail.         Wir setzen Google Tag Manager und Google Analytics ausschließlich nach Ihrer Einwilligung zur
+        Reichweitenmessung ein. Ohne Einwilligung werden diese Dienste nicht geladen. Wir setzen keine Werbe-Cookies und
+        keine eingebetteten Social-Media-Inhalte ein.
       </p>
       <h3>Wofür nutzen wir Ihre Daten?</h3>
       <p>
@@ -226,8 +227,8 @@ export const Datenschutz: React.FC = () => (
       <h3>Widerruf Ihrer Einwilligung zur Datenverarbeitung</h3>
       <p>
         Viele Datenverarbeitungsvorgänge sind nur mit Ihrer ausdrücklichen Einwilligung möglich. Eine bereits erteilte
-        Einwilligung können Sie jederzeit widerrufen. Die Rechtmäßigkeit der bis zum Widerruf erfolgten Datenverarbeitung
-        bleibt vom Widerruf unberührt. Derzeit holen wir auf dieser Website keine Einwilligungen ein.
+        Einwilligung können Sie jederzeit über den Link „Cookie-Einstellungen“ im Footer widerrufen. Die Rechtmäßigkeit
+        der bis zum Widerruf erfolgten Datenverarbeitung bleibt vom Widerruf unberührt.
       </p>
 
       <h3>Widerspruchsrecht gegen die Datenerhebung (Art. 21 DSGVO)</h3>
@@ -279,14 +280,21 @@ export const Datenschutz: React.FC = () => (
       <h2>4. Datenerfassung auf dieser Website</h2>
       <h3>Cookies</h3>
       <p>
-        Auf den öffentlichen Seiten dieser Website setzen wir <strong>keine Cookies</strong> und speichern keine sonstigen
-        Informationen auf Ihrem Endgerät. Ein Cookie-Banner ist daher nicht erforderlich.
+        Für Google Tag Manager und Google Analytics setzen wir nur nach Ihrer Einwilligung Analyse-Cookies und ähnliche
+        Technologien ein. Ohne Einwilligung werden diese Dienste nicht geladen. Ihre Auswahl können Sie jederzeit über
+        den Link „Cookie-Einstellungen“ im Footer ändern.
       </p>
       <p>
         Lediglich beim Anmelden im passwortgeschützten Verwaltungsbereich wird ein technisch notwendiges Sitzungs-Cookie
         („s4f.admin.sid“) gesetzt, um die Anmeldung aufrechtzuerhalten. Es enthält keine persönlichen Angaben, ist nur für
         diese Website gültig und läuft spätestens nach 8 Stunden bzw. beim Abmelden ab. Rechtsgrundlage ist
         § 25 Abs. 2 Nr. 2 TDDDG in Verbindung mit Art. 6 Abs. 1 lit. f DSGVO.
+      </p>
+      <p>
+        Google Tag Manager und Google Analytics werden von Google Ireland Limited, Gordon House, Barrow Street,
+        Dublin 4, Irland, betrieben. Dabei können Informationen über Ihre Nutzung dieser Website an Google übermittelt
+        und auch in Drittländern verarbeitet werden. Weitere Informationen finden Sie in der
+        <ExternalLink href="https://policies.google.com/privacy">Datenschutzerklärung von Google</ExternalLink>.
       </p>
 
       <h3>Server-Log-Dateien</h3>

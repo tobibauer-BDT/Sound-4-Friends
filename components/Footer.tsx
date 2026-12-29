@@ -1,14 +1,20 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { siApplepodcasts, siInstagram, siSoundcloud } from 'simple-icons';
+import { siApplepodcasts, siFacebook, siInstagram, siSignal, siSoundcloud, siTelegram, siWhatsapp, siX } from 'simple-icons';
 import { usePodcast } from '../contexts/PodcastContext';
 import { socialLinks } from '../utils/socialLinks';
+import { openCookieSettings } from './CookieConsent';
 
 const logo = new URL('../upload/Sound4Friends_Logo_hell.svg', import.meta.url).href;
 
 const externalProfiles = [
     { label: 'Apple Podcasts', href: socialLinks.applePodcasts, icon: siApplepodcasts },
+    { label: 'Facebook', href: socialLinks.facebook, icon: siFacebook },
+    { label: 'X', href: socialLinks.x, icon: siX },
     { label: 'Instagram', href: socialLinks.instagram, icon: siInstagram },
+    { label: 'WhatsApp', href: socialLinks.whatsapp, icon: siWhatsapp },
+    { label: 'Telegram', href: socialLinks.telegram, icon: siTelegram },
+    { label: 'Signal', href: socialLinks.signal, icon: siSignal },
     { label: 'SoundCloud', href: socialLinks.soundcloud, icon: siSoundcloud },
 ];
 
@@ -30,7 +36,7 @@ export const Footer: React.FC = () => {
                     <Link to="/" className="inline-block">
                         <img src={logo} alt={meta.title} className="w-36 h-auto" />
                     </Link>
-                    <p className="text-xs text-gray-500 mt-2">Podcast</p>
+                    <p className="text-xs text-gray-500 mt-2">Podcast von Freunden für Freunde</p>
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-3">
                     {externalProfiles.map(({ label, href, icon }) => (
@@ -53,6 +59,7 @@ export const Footer: React.FC = () => {
                     <Link to="/impressum" className="hover:text-gray-300">Impressum</Link>
                     <Link to="/datenschutz" className="hover:text-gray-300">Datenschutz</Link>
                     <Link to="/barrierefreiheit" className="hover:text-gray-300">Barrierefreiheit</Link>
+                    <button type="button" onClick={openCookieSettings} className="hover:text-gray-300">Cookie-Einstellungen</button>
                 </div>
             </div>
         </footer>

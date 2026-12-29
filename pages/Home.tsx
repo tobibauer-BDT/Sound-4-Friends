@@ -1,9 +1,17 @@
 import React, { useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Pause, Play } from 'lucide-react';
+import { siApplepodcasts, siSoundcloud, siSpotify } from 'simple-icons';
 import { usePodcast } from '../contexts/PodcastContext';
 import { SEO } from '../components/SEO';
 import { Episode } from '../types';
+import { socialLinks } from '../utils/socialLinks';
+
+const listeningPlatforms = [
+  { label: 'Apple Podcasts', href: socialLinks.applePodcasts, icon: siApplepodcasts },
+  { label: 'SoundCloud', href: socialLinks.soundcloud, icon: siSoundcloud },
+  { label: 'Spotify', href: socialLinks.spotify, icon: siSpotify },
+];
 
 export const Home: React.FC = () => {
   const { episodes, playEpisode, currentTrack, isPlaying, togglePlay, meta } = usePodcast();
@@ -135,6 +143,28 @@ export const Home: React.FC = () => {
               <div><span className="block text-[10px] font-mono tracking-[0.14em] text-electric-blue uppercase mb-0.5">Kategorie</span><span className="font-semibold text-white">{meta.category}</span></div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section aria-label="Podcast auf Plattformen" className="mb-24">
+        <div className="text-center mb-6">
+          <p className="text-[10px] font-mono font-medium tracking-[0.2em] text-electric-blue uppercase mb-1">Jetzt hören</p>
+          <h2 className="text-2xl sm:text-3xl font-black italic uppercase tracking-tight text-white">Auf deiner Plattform</h2>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {listeningPlatforms.map(({ label, href, icon }) => (
+            <a
+              key={label}
+              href={href}
+              {...(href !== '#' && { target: '_blank', rel: 'noopener noreferrer' })}
+              className="group flex items-center gap-4 rounded-xl bg-sonic-surface border border-white/10 p-4 hover:border-electric-blue hover:bg-white/[0.04] transition-colors"
+            >
+              <svg viewBox="0 0 24 24" className="w-8 h-8 shrink-0 fill-electric-blue" aria-hidden="true">
+                <path d={icon.path} />
+              </svg>
+              <span className="text-sm font-bold text-white group-hover:text-electric-blue transition-colors">{label}</span>
+            </a>
+          ))}
         </div>
       </section>
     </main>

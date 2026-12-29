@@ -20,6 +20,7 @@ import { Settings } from './pages/admin/Settings';
 import { RSSFeed } from './pages/admin/RSSFeed';
 import { AudioUploads } from './pages/admin/AudioUploads';
 import { SEOPage } from './pages/admin/SEOPage';
+import { CookieConsent } from './components/CookieConsent';
 
 const About: React.FC = () => {
     const { meta } = usePodcast();
@@ -143,6 +144,7 @@ const App: React.FC = () => {
           
           {/* Global Player sits outside routes but inside Router (for navigation hooks) */}
           <AudioPlayer />
+          <CookieConsent />
         </div>
       </Router>
     </PodcastProvider>
