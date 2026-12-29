@@ -26,6 +26,10 @@ export const RSSFeed: React.FC = () => {
         <p className="text-gray-400">
             Vorschau und Validierung des generierten Podcast-Feeds.
         </p>
+        <p className="mt-2 text-sm text-amber-300">
+            Die Vorschau verwendet die Episodendaten der aktuellen Sitzung und kann vom statischen Feed abweichen,
+            insbesondere bei den MP3-Dateien für Folgen 28 und 29. Vor dem Veröffentlichen bitte prüfen.
+        </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

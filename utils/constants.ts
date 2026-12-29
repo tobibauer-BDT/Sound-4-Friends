@@ -31,7 +31,7 @@ export const EPISODES: Episode[] = [
     slug: "sound4friends-podcast-028",
     description: "Tobi vernünftig b2b FBN.",
     content: "<p>Tobi vernünftig b2b FBN.</p>",
-    duration: "00:17:30"
+    duration: "00:17:30",
     audioUrl: "https://s4f.bauer-dt.de/upload/audio/28_Tobi_vern%C3%BCnftig_b2b_FBN_der_ko_wenner_will.wav",
     publishDate: "2025-06-20T10:00:00Z",  
     audioSize: 201637888,

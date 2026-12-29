@@ -15,7 +15,7 @@
     <itunes:type>episodic</itunes:type>
     <itunes:owner>
       <itunes:name>Sound 4 Friends Team</itunes:name>
-      <itunes:email>contact@esound4friends.de</itunes:email>
+      <itunes:email>contact@sound4friends.de</itunes:email>
     </itunes:owner>
     <itunes:explicit>no</itunes:explicit>
     <itunes:category text="Music"/>
@@ -27,7 +27,8 @@
       <link>https://sound4friends.de/#/episode/sound4friends-podcast-029</link>
       <guid isPermaLink="false">sound4friends-029</guid>
       <dc:creator><![CDATA[Sound 4 Friends Team]]></dc:creator>
-      <enclosure url="https://s4f.bauer-dt.de/upload/audio/29_Tobi_Bauer_-_Geburtstag_Stelli_Privat.wav" length="2815318444" type="audio/x-wav"/>
+      <pubDate>Mon, 28 Dec 2026 10:00:00 GMT</pubDate>
+      <enclosure url="https://s4f.bauer-dt.de/upload/audio/29_Tobi_Bauer_-_Geburtstag_Stelli_2026.mp3" length="186291016" type="audio/mpeg"/>
       <itunes:summary><![CDATA[Tobi Bauer – Geburtstag Stelli Privat.]]></itunes:summary>
       <itunes:explicit>no</itunes:explicit>
       <itunes:duration>02:02:12</itunes:duration>
@@ -41,10 +42,11 @@
       <link>https://sound4friends.de/#/episode/sound4friends-podcast-028</link>
       <guid isPermaLink="false">sound4friends-028</guid>
       <dc:creator><![CDATA[Sound 4 Friends Team]]></dc:creator>
-      <enclosure url="https://s4f.bauer-dt.de//upload/audio/28_Tobi_vern%C3%BCnftig_b2b_FBN_der_ko_wenner_will.wav" length="201637888" type="audio/x-wav"/>
+      <pubDate>Fri, 20 Jun 2025 10:00:00 GMT</pubDate>
+      <enclosure url="https://s4f.bauer-dt.de/upload/audio/28_Tobi_vern%C3%BCnftig_b2b_FBN_der_ko_wenner_will.mp3" length="175492992" type="audio/mpeg"/>
       <itunes:summary><![CDATA[Tobi vernünftig b2b FBN.]]></itunes:summary>
       <itunes:explicit>no</itunes:explicit>
-      <itunes:duration>00:17:30</itunes:duration>
+      <itunes:duration>01:53:48</itunes:duration>
       <itunes:image href="https://s4f.bauer-dt.de/upload/episoden/sound_4_friends_28.jpg"/>
       <itunes:episode>28</itunes:episode>
     </item>

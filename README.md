@@ -25,9 +25,9 @@ Inter und JetBrains Mono werden lokal aus `public/css/fonts` geladen. Die jeweil
 
 ## Podcast-Folgen
 
-Die Ausgangsdaten für die Folgen 26–29 stehen in `utils/constants.ts` und verweisen auf die vorhandenen Audio- und Coverdateien. Für Folgen 28 und 29 ist kein Veröffentlichungsdatum hinterlegt; es kann im Admin-Bereich ergänzt werden. Änderungen im Admin-Bereich bleiben nur während der aktuellen Sitzung erhalten.
+Die Ausgangsdaten für die Folgen 26–29 stehen in `utils/constants.ts` und verweisen auf die vorhandenen Audio- und Coverdateien. Änderungen im Admin-Bereich bleiben nur während der aktuellen Sitzung erhalten.
 
-Der veröffentlichte Podcast-Feed liegt als statische Datei unter `public/feed.rss` und wird beim Build ins Hauptverzeichnis kopiert. Änderungen an Folgen oder Metadaten müssen dort ebenfalls aktualisiert und neu veröffentlicht werden.
+Der veröffentlichte Podcast-Feed liegt als statische Datei unter `public/feed.rss` und wird beim Build ins Hauptverzeichnis kopiert. Er verwendet für Folgen 28 und 29 MP3-Dateien; die im Admin-Bereich generierte Vorschau verwendet dagegen die Episodendaten aus `utils/constants.ts`. Änderungen an Folgen oder Metadaten müssen im statischen Feed ebenfalls aktualisiert und neu veröffentlicht werden.
 
 ## Rechtliche Hinweise
 

@@ -63,7 +63,7 @@ export const generateRSS = (meta: PodcastMetadata, episodes: Episode[]): string 
     <itunes:type>episodic</itunes:type>
     <itunes:owner>
       <itunes:name>${meta.author}</itunes:name>
-      <itunes:email>contact@example.com</itunes:email>
+      <itunes:email>contact@sound4friends.de</itunes:email>
     </itunes:owner>
     <itunes:explicit>${meta.explicit ? 'yes' : 'no'}</itunes:explicit>
     <itunes:category text="${meta.category}"/>
