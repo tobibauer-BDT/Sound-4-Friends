@@ -125,7 +125,7 @@ export const Home: React.FC = () => {
 
       <section id="ueber-uns" aria-label="Über uns" className="mb-24 scroll-mt-10">
         <div className="rounded-2xl bg-sonic-surface border border-white/10 p-6 sm:p-8 flex flex-col sm:flex-row items-center sm:items-start gap-6 sm:gap-8">
-          <img src={meta.imageUrl} alt="" className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover border border-white/10 shrink-0 bg-black" />
+          <img src={meta.imageUrl.startsWith('upload/') ? `/${meta.imageUrl}` : meta.imageUrl} alt="" className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl object-cover border border-white/10 shrink-0 bg-black" />
           <div className="flex-1 text-center sm:text-left">
             <p className="text-[10px] font-mono font-medium tracking-[0.2em] text-electric-blue uppercase mb-1">Behind the Decks</p>
             <h2 className="text-xl sm:text-2xl font-black italic uppercase tracking-tight text-white mb-3">Über {meta.title}</h2>
