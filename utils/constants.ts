@@ -17,6 +17,7 @@ export const EPISODES: Episode[] = [
     title: "Sound4Friends Podcast #029",
     slug: "sound4friends-podcast-029",
     description: "Tobi Bauer – Geburtstag Stelli Privat.",
+    publishDate: "2026-12-28T10:00:00Z",      
     content: "<p>Tobi Bauer – Geburtstag Stelli Privat.</p>",
     duration: "02:02:12",
     audioUrl: "https://s4f.bauer-dt.de/upload/audio/29_Tobi_Bauer_-_Geburtstag_Stelli_Privat.wav",
@@ -30,8 +31,9 @@ export const EPISODES: Episode[] = [
     slug: "sound4friends-podcast-028",
     description: "Tobi vernünftig b2b FBN.",
     content: "<p>Tobi vernünftig b2b FBN.</p>",
-    duration: "00:17:30",
-    audioUrl: "https://s4f.bauer-dt.de//upload/audio/28_Tobi_vern%C3%BCnftig_b2b_FBN_der_ko_wenner_will.wav",
+    duration: "00:17:30"
+    audioUrl: "https://s4f.bauer-dt.de/upload/audio/28_Tobi_vern%C3%BCnftig_b2b_FBN_der_ko_wenner_will.wav",
+    publishDate: "2025-06-20T10:00:00Z",  
     audioSize: 201637888,
     image: "https://s4f.bauer-dt.de/upload/episoden/sound_4_friends_28.jpg",
     episodeNumber: 28
@@ -59,7 +61,7 @@ export const EPISODES: Episode[] = [
     duration: "01:53:48",
     audioUrl: "https://s4f.bauer-dt.de/upload/audio/26_Tobi_b2b_FBN_Sound_4_Friends_09-12-2023.mp3",
     audioSize: 175430064,
-    image: "https://s4f.bauer-dt.de/upload/episoden/sound_4_friends_26.jpg",
+    image: "https://sound4friends.de/upload/episoden/sound_4_friends_26.jpg",
     episodeNumber: 26
   }
 ];
