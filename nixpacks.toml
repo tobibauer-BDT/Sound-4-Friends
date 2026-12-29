@@ -1,0 +1,4 @@
+# Sorgt dafür, dass Linux-spezifische Native-Bindings (z. B. @tailwindcss/oxide)
+# im Container sauber installiert werden (Workaround für npm/cli#4828 bei macOS-Lockfiles).
+[phases.install]
+cmds = ["rm -rf node_modules package-lock.json", "npm install"]
