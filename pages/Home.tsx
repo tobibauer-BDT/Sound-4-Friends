@@ -67,9 +67,6 @@ export const Home: React.FC = () => {
           <span className="block text-white">{meta.title}</span>
           <span className="block text-electric-blue">Podcast</span>
         </h1>
-        <p className="text-sm sm:text-base text-gray-400 leading-relaxed max-w-md mx-auto">
-          LIVE MITSCHNITTE UND DJ SETS<br />von Freunden für Freunde<br />TECHNO - RAVE
-        </p>
       </section>
 
       <section id="aktuelle-folge" aria-label="Aktuelle Folge" className="mb-24 scroll-mt-10">
