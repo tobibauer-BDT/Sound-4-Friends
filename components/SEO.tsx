@@ -48,14 +48,19 @@ export const SEO: React.FC<SEOProps> = ({ title, description, image, type = 'web
     setMeta('og:description', description, 'property');
     setMeta('og:type', type, 'property');
     setMeta('og:url', fullUrl, 'property');
+    setMeta('og:locale', 'de_DE', 'property');
     if (imageUrl) setMeta('og:image', imageUrl, 'property');
+    setMeta('og:image:type', 'image/jpeg', 'property');
+    setMeta('og:image:alt', `${title} – sound4friends`, 'property');
     setMeta('og:site_name', meta.title, 'property');
 
     // Twitter
     setMeta('twitter:card', 'summary_large_image', 'name');
+    setMeta('twitter:url', fullUrl, 'name');
     setMeta('twitter:title', title, 'name');
     setMeta('twitter:description', description, 'name');
     if (imageUrl) setMeta('twitter:image', imageUrl, 'name');
+    setMeta('twitter:image:alt', `${title} – sound4friends`, 'name');
 
     // Canonical
     let linkCanon = document.querySelector('link[rel="canonical"]');
