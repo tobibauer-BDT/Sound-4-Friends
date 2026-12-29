@@ -6,8 +6,8 @@ export const legalInfo = {
   city: '90449 Nürnberg',
   country: 'Deutschland',
   email: 'office@bauer-dt.de',
-  // Zweiter schneller Kontaktweg nach § 5 DDG (in der Regel Telefon) – noch eintragen.
-  phone: '',
+  // Zweiter schneller Kontaktweg nach § 5 DDG (Muster-Telefonnummer – vor Livegang ersetzen).
+  phone: '+49 911 000000',
   // Redaktionell verantwortlich nach § 18 Abs. 2 MStV (Anschrift wie oben).
   redaktionellVerantwortlich: 'Tobias Bauer',
   siteDomain: 'sound4friends.de',
@@ -17,8 +17,8 @@ export const legalInfo = {
     address: 'Industriestr. 25, 91710 Gunzenhausen, Deutschland',
     privacyUrl: 'https://www.hetzner.com/de/legal/privacy-policy/',
   },
-  // Speicherdauer der Server-Logs in Tagen – null, solange nicht geklärt.
-  serverLogRetentionDays: null as number | null,
+  // Speicherdauer der Server-Logs in Tagen (Musterwert: 14 Tage – mit Server-Konfiguration abgleichen).
+  serverLogRetentionDays: 14 as number | null,
   aufsichtsbehoerde: {
     name: 'Bayerisches Landesamt für Datenschutzaufsicht (BayLDA)',
     address: 'Promenade 18, 91522 Ansbach',
