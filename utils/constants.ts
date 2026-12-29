@@ -6,7 +6,7 @@ export const PODCAST_META: PodcastMetadata = {
   author: "Sound 4 Friends Team",
   language: "de-DE",
   siteUrl: "https://sound4friends.de/",
-  imageUrl: "https://s4f.bauer-dt.de/upload/Podcast_Cover_Main.jpg",
+  imageUrl: "https://sound4friends.de/upload/Podcast_Cover_Main.jpg",
   category: "Musik",
   explicit: false,
 };
