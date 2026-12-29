@@ -23,7 +23,7 @@ export const EpisodeEditor: React.FC = () => {
     season: 1,
     episodeNumber: Math.max(0, ...episodes.map(episode => episode.episodeNumber ?? 0)) + 1,
     audioUrl: '',
-    image: '/upload/Podcast_Cover_Main.jpg',
+    image: 'https://s4f.bauer-dt.de/upload/Podcast_Cover_Main.jpg',
     seoTitle: '',
     seoDescription: ''
   });
