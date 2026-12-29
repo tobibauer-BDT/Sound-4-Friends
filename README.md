@@ -19,6 +19,10 @@ View your app in AI Studio: https://ai.studio/apps/drive/1IV-nbFkbhXXymX4wejDKKq
 3. Run the app:
    `npm run dev`
 
+## Schriftarten
+
+Inter und JetBrains Mono werden lokal aus `public/css/fonts` geladen. Die jeweiligen Lizenztexte liegen dort bei.
+
 ## Podcast-Folgen
 
 Die Ausgangsdaten für die Folgen 26–29 stehen in `utils/constants.ts` und verweisen auf die vorhandenen Audio- und Coverdateien. Für Folgen 28 und 29 ist kein Veröffentlichungsdatum hinterlegt; es kann im Admin-Bereich ergänzt werden. Änderungen im Admin-Bereich bleiben nur während der aktuellen Sitzung erhalten.

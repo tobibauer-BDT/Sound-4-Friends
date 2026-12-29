@@ -70,11 +70,11 @@ export const Datenschutz: React.FC = () => (
       </p>
     </section>
     <section>
-      <h2>Externe Schriftarten und technische Dienste</h2>
+      <h2>Schriftarten und externe technische Dienste</h2>
       <p>
-        Die Website lädt Schriftarten von Google Fonts über fonts.googleapis.com und fonts.gstatic.com sowie
-        Tailwind CSS über cdn.tailwindcss.com. Dabei stellt der Browser Verbindungen zu diesen Diensten her und
-        übermittelt ihnen technisch bedingt die IP-Adresse und weitere Verbindungsdaten.
+        Die Schriftarten werden lokal vom Server dieser Website geladen. Tailwind CSS wird über
+        cdn.tailwindcss.com geladen. Dabei stellt der Browser eine Verbindung zu diesem Dienst her und
+        übermittelt ihm technisch bedingt die IP-Adresse und weitere Verbindungsdaten.
         Die jeweiligen Anbieter, Rechtsgrundlagen und gegebenenfalls Drittlandübermittlungen sind noch zu prüfen und zu ergänzen.
       </p>
     </section>
