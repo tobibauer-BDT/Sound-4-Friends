@@ -19,9 +19,9 @@ export const EPISODES: Episode[] = [
     description: "Tobi Bauer – Geburtstag Stelli Privat.",
     content: "<p>Tobi Bauer – Geburtstag Stelli Privat.</p>",
     duration: "02:02:12",
-    audioUrl: "https://sound4friends.de/upload/audio/29_Tobi_Bauer_-_Geburtstag_Stelli_Privat.wav",
+    audioUrl: "https://s4f.bauer-dt.de/upload/audio/29_Tobi_Bauer_-_Geburtstag_Stelli_Privat.wav",
     audioSize: 2815318444,
-    image: "https://sound4friends.de/upload/episoden/sound_4_friends_29.jpg",
+    image: "https://s4f.bauer-dt.de/upload/episoden/sound_4_friends_29.jpg",
     episodeNumber: 29
   },
   {
@@ -31,9 +31,9 @@ export const EPISODES: Episode[] = [
     description: "Tobi vernünftig b2b FBN.",
     content: "<p>Tobi vernünftig b2b FBN.</p>",
     duration: "00:17:30",
-    audioUrl: "https://sound4friends.de/upload/audio/28_Tobi_vern%C3%BCnftig_b2b_FBN_der_ko_wenner_will.wav",
+    audioUrl: "https://s4f.bauer-dt.de//upload/audio/28_Tobi_vern%C3%BCnftig_b2b_FBN_der_ko_wenner_will.wav",
     audioSize: 201637888,
-    image: "https://sound4friends.de/upload/episoden/sound_4_friends_28.jpg",
+    image: "https://s4f.bauer-dt.de/upload/episoden/sound_4_friends_28.jpg",
     episodeNumber: 28
   },
   {
@@ -44,9 +44,9 @@ export const EPISODES: Episode[] = [
     content: "<p>Tobi Bauer – Sound4Friends Session.</p>",
     publishDate: "2025-05-23T10:00:00Z",
     duration: "04:11:33",
-    audioUrl: "https://sound4friends.de/upload/audio/27_Tobi-Bauer_Sound_4_Friends_2025-05-23.mp3",
+    audioUrl: "https://s4f.bauer-dt.de/upload/audio/27_Tobi-Bauer_Sound_4_Friends_2025-05-23.mp3",
     audioSize: 377065064,
-    image: "https://sound4friends.de/upload/episoden/sound_4_friends_27.jpg",
+    image: "https://s4f.bauer-dt.de/upload/episoden/sound_4_friends_27.jpg",
     episodeNumber: 27
   },
   {
@@ -57,9 +57,9 @@ export const EPISODES: Episode[] = [
     content: "<p>Tobi b2b FBN – Sound4Friends vom 09. Dezember 2023.</p>",
     publishDate: "2023-12-09T10:00:00Z",
     duration: "01:53:48",
-    audioUrl: "https://sound4friends.de/upload/audio/26_Tobi_b2b_FBN_Sound_4_Friends_09-12-2023.mp3",
+    audioUrl: "https://s4f.bauer-dt.de/upload/audio/26_Tobi_b2b_FBN_Sound_4_Friends_09-12-2023.mp3",
     audioSize: 175430064,
-    image: "https://sound4friends.de/upload/episoden/sound_4_friends_26.jpg",
+    image: "https://s4f.bauer-dt.de/upload/episoden/sound_4_friends_26.jpg",
     episodeNumber: 26
   }
 ];

@@ -16,7 +16,7 @@ export const SEO: React.FC<SEOProps> = ({ title, description, image, type = 'web
   const siteUrl = meta.siteUrl.replace(/\/$/, ''); // remove trailing slash
   
   // Construct absolute URL for the page
-  const fullUrl = path ? `${siteUrl}/#${path}` : slug ? `${siteUrl}/#/episode/${slug}` : siteUrl;
+  const fullUrl = path ? `${siteUrl}/#${path}` : slug ? `${siteUrl}/episode/${slug}` : siteUrl;
   
   // Resolve image url (handle relative paths)
   let imageUrl = image || meta.imageUrl;
