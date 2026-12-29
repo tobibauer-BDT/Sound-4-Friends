@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+
+# Admin-Bereich nicht fuer Suchmaschinen indexieren
+Disallow: /admin/
+
+# Sitemap
+Sitemap: https://s4f.bauer-dt.de/sitemap.xml

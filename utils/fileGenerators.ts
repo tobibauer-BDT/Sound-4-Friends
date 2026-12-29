@@ -9,9 +9,8 @@ export const generateRobotsTxt = (meta: PodcastMetadata): string => {
   return `User-agent: *
 Allow: /
 
-# Disallow Admin Area
-Disallow: /admin
-Disallow: /#/admin
+# Admin-Bereich nicht fuer Suchmaschinen indexieren
+Disallow: /admin/
 
 # Sitemap
 Sitemap: ${sitemapUrl}`;

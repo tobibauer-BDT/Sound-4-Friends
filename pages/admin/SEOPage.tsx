@@ -220,8 +220,8 @@ export const SEOPage: React.FC = () => {
                          <h4 className="text-white font-bold text-sm mb-2">Anleitung</h4>
                         <p className="text-xs text-gray-400">
                             1. Kopiere den Code oben.<br/>
-                            2. Erstelle eine Datei <code>robots.txt</code> im Hauptverzeichnis deines Servers.<br/>
-                            3. Diese Datei sagt Google, welche Seiten gecrawlt werden dürfen (und sperrt den Admin-Bereich).
+                            2. Die Datei wird aus dem <code>public</code>-Ordner ausgeliefert.<br/>
+                            3. Diese Datei sagt Google, welche Seiten gecrawlt werden dürfen. Der Admin-Bereich bekommt zusätzlich ein <code>noindex</code>-Meta-Tag.
                         </p>
                     </div>
                 </div>
