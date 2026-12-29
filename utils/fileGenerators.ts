@@ -26,8 +26,8 @@ export const generateSitemap = (meta: PodcastMetadata, episodes: Episode[]): str
   // Static Pages
   const staticPages = [
     { url: baseUrl, priority: '1.0', changefreq: 'weekly' },
-    { url: `${baseUrl}/#/about`, priority: '0.5', changefreq: 'monthly' },
-    { url: `${baseUrl}/#/rss`, priority: '0.4', changefreq: 'monthly' },
+    { url: `${baseUrl}/about`, priority: '0.5', changefreq: 'monthly' },
+    { url: `${baseUrl}/rss`, priority: '0.4', changefreq: 'monthly' },
   ];
 
   const staticXml = staticPages.map(page => `
@@ -43,7 +43,7 @@ export const generateSitemap = (meta: PodcastMetadata, episodes: Episode[]): str
     const date = ep.publishDate?.split('T')[0];
     return `
   <url>
-    <loc>${baseUrl}/#/episode/${ep.slug}</loc>
+    <loc>${baseUrl}/episode/${ep.slug}</loc>
     ${date ? `<lastmod>${date}</lastmod>` : ''}
     <changefreq>never</changefreq>
     <priority>0.8</priority>
