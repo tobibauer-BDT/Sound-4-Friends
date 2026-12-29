@@ -112,7 +112,7 @@ export const EpisodeDetail: React.FC = () => {
                 <div className="flex flex-col md:flex-row items-center gap-4 mb-6">
                     <button 
                         onClick={handleMainPlay}
-                        className="bg-accent text-black font-bold py-4 px-10 rounded-full flex items-center gap-3 hover:scale-105 transition transform shadow-[0_0_20px_rgba(69,147,186,0.3)]"
+                        className="bg-accent text-black font-bold py-4 px-10 rounded-full flex items-center gap-3 hover:scale-105 transition transform shadow-[0_0_20px_rgba(115,176,240,0.3)]"
                     >
                         {showPause ? <Pause size={24} fill="black" /> : <Play size={24} fill="black" />}
                         {showPause ? 'Pausieren' : 'Episode abspielen'}

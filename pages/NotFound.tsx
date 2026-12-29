@@ -18,7 +18,7 @@ export const NotFound: React.FC = () => {
 
       <Link 
         to="/" 
-        className="bg-accent text-black font-bold py-3 px-8 rounded-full flex items-center gap-2 hover:scale-105 transition transform shadow-[0_0_20px_rgba(69,147,186,0.3)]"
+        className="bg-accent text-black font-bold py-3 px-8 rounded-full flex items-center gap-2 hover:scale-105 transition transform shadow-[0_0_20px_rgba(115,176,240,0.3)]"
       >
         <Home size={20} />
         Zurück zum Start

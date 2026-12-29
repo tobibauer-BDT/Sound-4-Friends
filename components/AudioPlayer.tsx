@@ -231,7 +231,7 @@ export const AudioPlayer: React.FC = () => {
                     <button 
                         onClick={() => togglePlay(!isPlaying)} 
                         aria-label={isPlaying ? 'Pausieren' : 'Abspielen'}
-                        className="bg-accent text-black p-2 rounded-full hover:scale-105 transition shadow-[0_0_15px_rgba(69,147,186,0.3)]"
+                        className="bg-accent text-black p-2 rounded-full hover:scale-105 transition shadow-[0_0_15px_rgba(115,176,240,0.3)]"
                     >
                         {isPlaying ? <Pause size={20} fill="black" /> : <Play size={20} fill="black" className="ml-0.5" />}
                     </button>
@@ -330,7 +330,7 @@ export const AudioPlayer: React.FC = () => {
                         <button 
                             onClick={() => togglePlay(!isPlaying)} 
                             aria-label={isPlaying ? 'Pausieren' : 'Abspielen'}
-                            className="bg-accent text-black p-6 rounded-full hover:scale-105 transition shadow-[0_0_30px_rgba(69,147,186,0.3)]"
+                            className="bg-accent text-black p-6 rounded-full hover:scale-105 transition shadow-[0_0_30px_rgba(115,176,240,0.3)]"
                         >
                             {isPlaying ? <Pause size={32} fill="black" /> : <Play size={32} fill="black" className="ml-1" />}
                         </button>

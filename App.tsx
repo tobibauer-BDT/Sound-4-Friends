@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { AudioPlayer } from './components/AudioPlayer';
+import { SEO } from './components/SEO';
 import { Home } from './pages/Home';
 import { EpisodeDetail } from './pages/EpisodeDetail';
 import { RSSPage } from './pages/RSSPage';
@@ -20,15 +21,80 @@ import { RSSFeed } from './pages/admin/RSSFeed';
 import { AudioUploads } from './pages/admin/AudioUploads';
 import { SEOPage } from './pages/admin/SEOPage';
 
-const About: React.FC = () => (
-    <div className="container mx-auto px-4 py-12 text-center">
-        <h2 className="text-3xl font-bold text-white mb-4">Über Uns</h2>
-        <p className="text-gray-400 max-w-2xl mx-auto">
-            Sound 4 Friends ist mehr als nur ein Podcast. Es ist eine Konversation unter Freunden, die wir mit der Welt teilen.
-            Gestartet in 2023, bringen wir Licht in den Dschungel der Technologie und des Alltags.
-        </p>
-    </div>
-);
+const About: React.FC = () => {
+    const { meta } = usePodcast();
+
+    return (
+        <main className="pb-20">
+            <SEO
+                title={`Underground Techno aus Nürnberg | ${meta.title}`}
+                description="sound4friends ist eine unabhängige Podcast-Plattform und ein DJ-Kollektiv aus Nürnberg für Live-Mitschnitte, DJ-Sets und Rave-Sessions."
+                path="/about"
+            />
+            <div className="mb-10">
+                <p className="text-[10px] font-mono font-medium tracking-[0.2em] text-electric-blue uppercase mb-3">
+                    Behind the Decks · Über sound4friends
+                </p>
+                <h1 className="text-3xl sm:text-5xl font-black italic uppercase tracking-tight text-white">
+                    Underground Techno aus Nürnberg. Von Freunden für Freunde.
+                </h1>
+            </div>
+
+            <div className="space-y-8 text-sm sm:text-base leading-relaxed text-gray-300">
+                <section>
+                    <p>
+                        sound4friends ist eine unabhängige Podcast-Plattform und ein DJ-Kollektiv aus Nürnberg.
+                        Ohne Algorithmus-Zwang, ohne Gelaber und ohne Mainstream-Kompromisse landen hier ehrliche
+                        Live-Mitschnitte, DJ-Sets und Rave-Sessions direkt im Feed.
+                    </p>
+                </section>
+
+                <section>
+                    <h2 className="text-xl sm:text-2xl font-black italic uppercase tracking-tight text-white mb-3">
+                        Was uns antreibt
+                    </h2>
+                    <p>
+                        Was hinter den Decks unter Freunden entsteht, verdient einen Platz, der nicht nach dem
+                        nächsten Trend fragt. Ob hypnotischer Deep-Techno, treibende Peaktime oder rohe
+                        Warehouse-Sounds: Wir geben DJs und Artists eine Bühne für komplette, ungefilterte Sets
+                        mit Charakter.
+                    </p>
+                </section>
+
+                <section>
+                    <h2 className="text-xl sm:text-2xl font-black italic uppercase tracking-tight text-white mb-3">
+                        Was dich hier erwartet
+                    </h2>
+                    <ul className="list-disc pl-6 space-y-2">
+                        <li><strong className="text-white">Live-Mitschnitte &amp; Extended Sets:</strong> echte Sessions in voller Länge statt kurzer Snippets.</li>
+                        <li><strong className="text-white">Unabhängiges Kollektiv:</strong> kuratiert aus der Nürnberger Underground-Szene und offen für befreundete Artists.</li>
+                        <li><strong className="text-white">Direkt per RSS &amp; Web:</strong> einfach abspielen, abonnieren und ohne Plattform-Zwang hören.</li>
+                    </ul>
+                </section>
+
+                <section>
+                    <h2 className="text-xl sm:text-2xl font-black italic uppercase tracking-tight text-white mb-3">
+                        Mitmachen
+                    </h2>
+                    <p>
+                        Du legst selbst auf, produzierst oder hast einen Live-Mitschnitt aus Nürnberg oder anderswo
+                        am Start? Wir freuen uns über neue Gesichter und ehrlichen Sound im Feed. Schreib uns und
+                        erzähl uns von deinem Set.
+                    </p>
+                </section>
+
+                <section className="border-t border-white/10 pt-6">
+                    <div className="flex flex-wrap gap-x-8 gap-y-4 text-xs">
+                        <div><span className="block text-[10px] font-mono tracking-[0.14em] text-electric-blue uppercase mb-1">Von</span><span className="font-semibold text-white">sound4friends Kollektiv</span></div>
+                        <div><span className="block text-[10px] font-mono tracking-[0.14em] text-electric-blue uppercase mb-1">Style</span><span className="font-semibold text-white">Underground Techno &amp; Rave</span></div>
+                        <div><span className="block text-[10px] font-mono tracking-[0.14em] text-electric-blue uppercase mb-1">Format</span><span className="font-semibold text-white">Live-Mitschnitte &amp; DJ-Sets</span></div>
+                        <div><span className="block text-[10px] font-mono tracking-[0.14em] text-electric-blue uppercase mb-1">Base</span><span className="font-semibold text-white">Nürnberg</span></div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    );
+};
 
 const PublicLayout: React.FC<{children: React.ReactNode}> = ({ children }) => {
     const { currentTrack } = usePodcast();

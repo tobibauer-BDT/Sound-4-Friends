@@ -2,10 +2,10 @@
 @import "tailwindcss";
 
 @theme {
-  --color-accent: #4593BA;
+  --color-accent: #73B0F0;
   --color-dark: #050505;
   --color-card: #111111;
-  --color-electric-blue: #0077FF;
+  --color-electric-blue: #73B0F0;
   --color-sonic-bg: #0C0E12;
   --color-sonic-surface: #111417;
   --font-sans: Inter, system-ui, sans-serif;
@@ -31,7 +31,7 @@ html, body, #root {
 }
 
 .public-site {
-  background: #0c0e12 radial-gradient(circle at 50% 0%, rgba(0, 119, 255, 0.08), transparent 50%);
+  background: #0c0e12 radial-gradient(circle at 50% 0%, rgba(115, 176, 240, 0.08), transparent 50%);
 }
 
 /* Improve font rendering */

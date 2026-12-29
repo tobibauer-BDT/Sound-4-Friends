@@ -2,7 +2,7 @@ import type { Episode, PodcastMetadata } from '../types';
 
 export const PODCAST_META: PodcastMetadata = {
   title: "Sound 4 Friends",
-  description: "Ein Podcast über Freundschaft, Technik und die kleinen Dinge des Lebens. Wir sprechen über alles, was uns bewegt.",
+  description: "sound4friends ist die unabhängige Podcast-Plattform und das Underground-Techno-Kollektiv aus Nürnberg. Live-Mitschnitte, DJ-Sets und Rave-Sessions – von Freunden für Freunde.",
   author: "Sound 4 Friends Team",
   language: "de-DE",
   siteUrl: "https://sound4friends.de/",
