@@ -23,13 +23,10 @@ export const Footer: React.FC = () => {
 
     return (
         <footer id="kontakt" className="border-t border-white/10 pt-10 pb-6 scroll-mt-10">
-            <section aria-labelledby="social-media-title" className="mb-8 text-center">
+            <section aria-label="Social Media" className="mb-8 text-center">
                 <p className="text-[10px] font-mono font-medium tracking-[0.2em] text-electric-blue uppercase mb-1">
                     Jetzt folgen
                 </p>
-                <h2 id="social-media-title" className="text-2xl sm:text-3xl font-black italic uppercase tracking-tight text-white mb-5">
-                    Social Media
-                </h2>
                 <div className="flex flex-wrap items-center justify-center gap-3">
                     {socialProfiles.map(({ label, href, icon }) => (
                         <a

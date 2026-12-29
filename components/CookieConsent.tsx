@@ -81,9 +81,9 @@ export const CookieConsent: React.FC = () => {
             role="dialog"
             aria-labelledby="cookie-consent-title"
             aria-describedby="cookie-consent-description"
-            className="fixed inset-x-0 bottom-0 z-50 border-t border-white/15 bg-[#111417] p-5 shadow-2xl sm:p-6"
+            className="fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-[#111417]/95 p-4 shadow-lg sm:p-5"
         >
-            <div className="mx-auto flex max-w-5xl flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+            <div className="mx-auto flex max-w-4xl flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div className="max-w-3xl text-sm leading-relaxed text-gray-300">
                     <h2 id="cookie-consent-title" className="mb-2 text-base font-bold text-white">
                         Cookies und ähnliche Technologien
@@ -94,7 +94,7 @@ export const CookieConsent: React.FC = () => {
                         übermitteln. Technisch notwendige Funktionen laufen auch ohne Einwilligung.
                     </p>
                     {showSettings && (
-                        <label className="mt-4 flex items-start gap-3 rounded-lg border border-white/15 bg-black/20 p-3">
+                        <label className="mt-3 flex items-start gap-3 rounded-lg border border-white/10 bg-black/20 p-2.5">
                             <input
                                 type="checkbox"
                                 checked={analyticsSelected}
@@ -113,20 +113,20 @@ export const CookieConsent: React.FC = () => {
                         Mehr Informationen in der Datenschutzerklärung
                     </Link>
                 </div>
-                <div className="flex shrink-0 flex-wrap gap-3">
+                <div className="flex shrink-0 flex-wrap gap-2">
                     {showSettings ? (
                         <>
                             <button
                                 type="button"
                                 onClick={() => saveChoice('denied')}
-                                className="rounded-lg border border-white/25 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
+                                className="rounded-lg border border-white/20 px-3 py-2 text-sm font-semibold text-white hover:bg-white/10"
                             >
                                 Nur notwendige
                             </button>
                             <button
                                 type="button"
                                 onClick={() => saveChoice(analyticsSelected ? 'granted' : 'denied')}
-                                className="rounded-lg bg-electric-blue px-4 py-2.5 text-sm font-semibold text-black hover:brightness-110"
+                                className="rounded-lg bg-electric-blue px-3 py-2 text-sm font-semibold text-black hover:brightness-110"
                             >
                                 Auswahl speichern
                             </button>
@@ -136,7 +136,7 @@ export const CookieConsent: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={() => saveChoice('denied')}
-                                className="rounded-lg border border-white/25 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/10"
+                                className="rounded-lg border border-white/20 px-3 py-2 text-sm font-semibold text-white hover:bg-white/10"
                             >
                                 Ablehnen
                             </button>
@@ -150,7 +150,7 @@ export const CookieConsent: React.FC = () => {
                             <button
                                 type="button"
                                 onClick={() => saveChoice('granted')}
-                                className="rounded-lg bg-electric-blue px-4 py-2.5 text-sm font-semibold text-black hover:brightness-110"
+                                className="rounded-lg bg-electric-blue px-3 py-2 text-sm font-semibold text-black hover:brightness-110"
                             >
                                 Akzeptieren
                             </button>
