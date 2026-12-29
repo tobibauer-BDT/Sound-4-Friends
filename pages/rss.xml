@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" 
+    xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" 
+    xmlns:content="http://purl.org/rss/1.0/modules/content/"
+    xmlns:dc="http://purl.org/dc/elements/1.1/"
+    xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Sound 4 Friends</title>
+    <link>https://sound4friends.de</link>
+    <atom:link href="https://sound4friends.de/rss.xml" rel="self" type="application/rss+xml"/>
+    <description>Ein Podcast über Freundschaft, Technik und die kleinen Dinge des Lebens. Wir sprechen über alles, was uns bewegt.</description>
+    <language>de-DE</language>
+    <copyright>Copyright 2026 Sound 4 Friends Team</copyright>
+    <itunes:author>Sound 4 Friends Team</itunes:author>
+    <itunes:summary>Ein Podcast über Freundschaft, Technik und die kleinen Dinge des Lebens. Wir sprechen über alles, was uns bewegt.</itunes:summary>
+    <itunes:type>episodic</itunes:type>
+    <itunes:owner>
+      <itunes:name>Sound 4 Friends Team</itunes:name>
+      <itunes:email>contact@esound4friends.de</itunes:email>
+    </itunes:owner>
+    <itunes:explicit>no</itunes:explicit>
+    <itunes:category text="Musik"/>
+    <itunes:image href="https://sound4friends.de/upload/Podcast_Cover_Main.jpg"/>
+    
+    <item>
+      <title><![CDATA[Sound4Friends Podcast #029]]></title>
+      <description><![CDATA[Tobi Bauer – Geburtstag Stelli Privat.]]></description>
+      <link>https://sound4friends.de/episode/sound4friends-podcast-029</link>
+      <guid isPermaLink="false">sound4friends-029</guid>
+      <dc:creator><![CDATA[Sound 4 Friends Team]]></dc:creator>
+      
+      <enclosure url="https://sound4friends.de/upload/audio/29_Tobi_Bauer_-_Geburtstag_Stelli_Privat.wav" length="2815318444" type="audio/x-wav"/>
+      <itunes:summary><![CDATA[Tobi Bauer – Geburtstag Stelli Privat.]]></itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>02:02:12</itunes:duration>
+      <itunes:image href="https://sound4friends.de/upload/episoden/sound_4_friends_29.jpg"/>
+      <itunes:episode>29</itunes:episode>
+      
+    </item>
+  
+    <item>
+      <title><![CDATA[Sound4Friends Podcast #028]]></title>
+      <description><![CDATA[Tobi vernünftig b2b FBN.]]></description>
+      <link>https://sound4friends.de/episode/sound4friends-podcast-028</link>
+      <guid isPermaLink="false">sound4friends-028</guid>
+      <dc:creator><![CDATA[Sound 4 Friends Team]]></dc:creator>
+      
+      <enclosure url="https://sound4friends.de/upload/audio/28_Tobi_vern%C3%BCnftig_b2b_FBN_der_ko_wenner_will.wav" length="201637888" type="audio/x-wav"/>
+      <itunes:summary><![CDATA[Tobi vernünftig b2b FBN.]]></itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>00:17:30</itunes:duration>
+      <itunes:image href="https://sound4friends.de/upload/episoden/sound_4_friends_28.jpg"/>
+      <itunes:episode>28</itunes:episode>
+      
+    </item>
+  
+    <item>
+      <title><![CDATA[Sound4Friends Podcast #027]]></title>
+      <description><![CDATA[Tobi Bauer – Sound4Friends Session.]]></description>
+      <link>https://sound4friends.de/episode/sound4friends-podcast-027</link>
+      <guid isPermaLink="false">sound4friends-027</guid>
+      <dc:creator><![CDATA[Sound 4 Friends Team]]></dc:creator>
+      <pubDate>Fri, 23 May 2025 10:00:00 GMT</pubDate>
+      <enclosure url="https://sound4friends.de/upload/audio/27_Tobi-Bauer_Sound_4_Friends_2025-05-23.mp3" length="377065064" type="audio/mpeg"/>
+      <itunes:summary><![CDATA[Tobi Bauer – Sound4Friends Session.]]></itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>04:11:33</itunes:duration>
+      <itunes:image href="https://sound4friends.de/upload/episoden/sound_4_friends_27.jpg"/>
+      <itunes:episode>27</itunes:episode>
+      
+    </item>
+  
+    <item>
+      <title><![CDATA[Sound4Friends Podcast #026]]></title>
+      <description><![CDATA[Tobi b2b FBN – Sound4Friends vom 09. Dezember 2023.]]></description>
+      <link>https://sound4friends.de/episode/sound4friends-podcast-026</link>
+      <guid isPermaLink="false">sound4friends-026</guid>
+      <dc:creator><![CDATA[Sound 4 Friends Team]]></dc:creator>
+      <pubDate>Sat, 09 Dec 2023 10:00:00 GMT</pubDate>
+      <enclosure url="https://sound4friends.de/upload/audio/26_Tobi_b2b_FBN_Sound_4_Friends_09-12-2023.mp3" length="175430064" type="audio/mpeg"/>
+      <itunes:summary><![CDATA[Tobi b2b FBN – Sound4Friends vom 09. Dezember 2023.]]></itunes:summary>
+      <itunes:explicit>no</itunes:explicit>
+      <itunes:duration>01:53:48</itunes:duration>
+      <itunes:image href="https://sound4friends.de/upload/episoden/sound_4_friends_26.jpg"/>
+      <itunes:episode>26</itunes:episode>
+      
+    </item>
+  
+  </channel>
+</rss>
